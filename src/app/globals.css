@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Nouvo Look design tokens: soft, feminine, modern, lots of white space. */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
+
+  --color-ink: #2b2326;
+  --color-muted: #7a6d71;
+  --color-line: #ece4e5;
+  --color-blush-50: #fdf7f7;
+  --color-blush-100: #f9eceb;
+  --color-blush-200: #f2d7d5;
+  --color-blush-400: #dea7a3;
+  --color-rose-600: #b0605b;
+  --color-rose-700: #934b47;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+}

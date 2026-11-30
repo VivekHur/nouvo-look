@@ -1,0 +1,120 @@
+# Nouvo Look
+
+An online shop for pre-loved women's clothing in Mauritius, in English and French. Every item is one-of-a-kind. Customers browse and order; the owner manages stock, orders and payments in the admin.
+
+> **Status:** Phase 1 of 7 (project setup, database, admin login).
+
+## Requirements
+
+- **Docker** with Docker Compose v2
+  - Linux: Docker Engine
+  - Windows: Docker Desktop with the WSL2 backend. Keep the project **inside the WSL filesystem** (e.g. `~/nouvo-look`), not under `/mnt/c/...`, or file watching and performance will suffer.
+- **Git**
+
+Everything else (Node.js, PostgreSQL, Mailpit) runs inside Docker.
+
+## Running locally
+
+```bash
+git clone <repo-url> nouvo-look
+cd nouvo-look
+cp .env.example .env      # then edit .env (see below)
+docker compose up         # add -d to run in the background
+```
+
+The first start takes a few minutes while images build. Later starts take seconds.
+
+On every start, the app automatically:
+1. installs dependencies if `package-lock.json` changed
+2. applies database migrations
+3. runs the seed script, which creates the admin account and default settings. It's safe to run repeatedly.
+
+### Editing `.env`
+
+Replace each value marked `CHANGEME`:
+
+| Variable | What it is |
+|---|---|
+| `POSTGRES_PASSWORD` | Database password. Use letters and digits only. |
+| `JWT_SECRET` | A long random string. Generate one with `openssl rand -base64 48` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Your admin login (password at least 8 characters) |
+
+If a port is already in use on your machine, change `WEB_PORT`, `DB_PORT`, `MAILPIT_UI_PORT` or `MAILPIT_SMTP_PORT`.
+
+### Addresses
+
+| What | URL |
+|---|---|
+| Website | http://localhost:3001 |
+| Admin | http://localhost:3001/admin |
+| API documentation | http://localhost:3001/api/docs |
+| OpenAPI JSON | http://localhost:3001/api/openapi.json |
+| Mailpit (catches all emails in development) | http://localhost:8026 |
+| PostgreSQL (for a database GUI) | `localhost:5434`, credentials from `.env` |
+
+### Admin password
+
+- The admin is created on first start from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+- After that, changing `ADMIN_PASSWORD` does nothing **unless** you also set `ADMIN_RESET_PASSWORD=true` and restart (`docker compose restart web`). Set it back to `false` afterwards. A reset logs out all existing sessions.
+- Changing `ADMIN_EMAIL` and restarting renames the admin account. There is only ever one admin.
+
+## Common commands
+
+```bash
+docker compose up -d                 # start in the background
+docker compose logs -f web           # follow app logs
+docker compose down                  # stop (data is kept)
+docker compose down -v               # stop and DELETE all data (database, uploads)
+
+docker compose exec web npm test     # run the automated tests
+docker compose exec web npm run typecheck
+
+# After editing prisma/schema.prisma, create a migration:
+docker compose exec web npx prisma migrate dev --name describe-change
+```
+
+## Backups
+
+The data lives in two Docker volumes: **`thrift-site_pgdata`** (database) and **`thrift-site_uploads`** (photos). Back up both.
+
+### Back up
+
+```bash
+mkdir -p backups
+STAMP=$(date +%Y%m%d-%H%M)
+
+# Database (compressed custom format)
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backups/db-$STAMP.dump
+
+# Uploaded images
+docker run --rm -v thrift-site_uploads:/data:ro -v "$PWD/backups":/backup alpine:3.20 \
+  tar czf /backup/uploads-$STAMP.tar.gz -C /data .
+```
+
+Copy the `backups/` folder somewhere safe, such as an external drive or cloud storage. It is git-ignored.
+
+### Restore
+
+```bash
+# Database (replaces current data)
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backups/db-YYYYMMDD-HHMM.dump
+
+# Uploaded images
+docker run --rm -v thrift-site_uploads:/data -v "$PWD/backups":/backup alpine:3.20 \
+  sh -c "tar xzf /backup/uploads-YYYYMMDD-HHMM.tar.gz -C /data"
+
+docker compose restart web
+```
+
+## Project layout
+
+```
+prisma/              database schema, migrations, seed script
+src/app/             Next.js pages and API routes
+  api/v1/            REST API (also used by the future mobile app)
+  admin/             admin pages
+src/server/          business logic (services), auth, HTTP helpers, OpenAPI
+src/proxy.ts         route guard for /admin and /api/v1/admin
+tests/               automated tests (unit + integration)
+docker/              entrypoint script and database init
+```

@@ -1,0 +1,317 @@
+// Nouvo Look database schema.
+// Money is stored as whole Mauritian rupees (Int).
+// The full model is defined up front; features using each table arrive phase by phase.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Users & auth
+
+enum Role {
+  ADMIN
+  CUSTOMER
+}
+
+enum Locale {
+  en
+  fr
+}
+
+model User {
+  id              String         @id @default(cuid())
+  email           String         @unique
+  passwordHash    String
+  name            String
+  phone           String?
+  role            Role           @default(CUSTOMER)
+  preferredLocale Locale         @default(en)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  refreshTokens   RefreshToken[]
+  cart            Cart?
+  orders          Order[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------- Settings
+
+model Setting {
+  id              Int      @id @default(1)
+  deliveryFee     Int      @default(100)
+  soldVisibleDays Int      @default(2)
+  paymentQrKey    String?
+  contactEmail    String?
+  contactPhone    String?
+  updatedAt       DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- Catalogue
+
+enum LetterSize {
+  XS
+  S
+  M
+  L
+  XL
+}
+
+enum Condition {
+  NEW_WITH_TAGS
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum DiscountType {
+  NONE
+  SALE_PRICE
+  PERCENT
+}
+
+enum ProductStatus {
+  DRAFT
+  AVAILABLE
+  RESERVED
+  SOLD
+  HIDDEN
+}
+
+model Category {
+  id                String    @id @default(cuid())
+  slug              String    @unique
+  nameEn            String
+  nameFr            String
+  sortOrder         Int       @default(0)
+  active            Boolean   @default(true)
+  // Subset of: bust, waist, hips, length, inseam, shoulders, sleeve
+  measurementFields String[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  products          Product[]
+  batchDefaults     Batch[]
+}
+
+model Batch {
+  id                      String        @id @default(cuid())
+  name                    String
+  notes                   String?
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+  // Defaults that pre-fill each new product in the batch
+  defaultCategoryId       String?
+  defaultCategory         Category?     @relation(fields: [defaultCategoryId], references: [id], onDelete: SetNull)
+  defaultLetterSizes      LetterSize[]
+  defaultEuSizes          Int[]
+  defaultPrice            Int?
+  defaultDiscountType     DiscountType?
+  defaultDiscountValue    Int?
+  defaultDiscountStartsAt DateTime?
+  defaultDiscountEndsAt   DateTime?
+  products                Product[]
+}
+
+model Product {
+  id               String         @id @default(cuid())
+  slug             String         @unique
+  titleEn          String
+  titleFr          String?
+  descriptionEn    String
+  descriptionFr    String?
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  batchId          String?
+  batch            Batch?         @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  brand            String?
+  // Up to two adjacent sizes each, e.g. [S, M] = "S/M", [36, 38] = "36/38"
+  letterSizes      LetterSize[]
+  euSizes          Int[]
+  sizeNotes        String?
+  // Centimetres, keys from the category's measurementFields
+  measurements     Json           @default("{}")
+  condition        Condition
+  price            Int
+  discountType     DiscountType   @default(NONE)
+  discountValue    Int?
+  discountStartsAt DateTime?
+  discountEndsAt   DateTime?
+  status           ProductStatus  @default(DRAFT)
+  soldAt           DateTime?
+  publishedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  deletedAt        DateTime?
+  images           ProductImage[]
+  cartItems        CartItem[]
+  orderItems       OrderItem[]
+
+  @@index([status, deletedAt])
+  @@index([categoryId])
+  @@index([batchId])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sortOrder Int      @default(0)
+  keyLarge  String
+  keyThumb  String
+  width     Int
+  height    Int
+  createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
+}
+
+// ---------------------------------------------------------------- Cart
+
+model Cart {
+  id         String     @id @default(cuid())
+  userId     String?    @unique
+  user       User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestToken String?    @unique
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  items      CartItem[]
+}
+
+model CartItem {
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+
+  @@id([cartId, productId])
+}
+
+// ---------------------------------------------------------------- Orders & sales
+
+enum OrderStatus {
+  PLACED
+  PAID
+  OUT_FOR_DELIVERY
+  COMPLETED
+  CANCELLED
+}
+
+enum OrderSource {
+  WEBSITE
+  OFFLINE
+}
+
+enum PaymentMethod {
+  QR
+  ON_DELIVERY
+  CASH
+  OTHER
+}
+
+enum OrderItemState {
+  ACTIVE
+  RELEASED
+  SOLD
+}
+
+model Order {
+  id                 String        @id @default(cuid())
+  // Displayed as NL-000123
+  number             Int           @unique @default(autoincrement())
+  accessTokenHash    String?       @unique
+  userId             String?
+  user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  locale             Locale        @default(en)
+  status             OrderStatus   @default(PLACED)
+  source             OrderSource   @default(WEBSITE)
+  paymentMethod      PaymentMethod
+  customerName       String
+  phone              String
+  email              String?
+  addressText        String?
+  lat                Float?
+  lng                Float?
+  // Snapshot totals, computed on the server; deliveryFee is locked at placement
+  subtotal           Int
+  discountTotal      Int
+  deliveryFee        Int
+  total              Int
+  placedAt           DateTime      @default(now())
+  paidAt             DateTime?
+  outForDeliveryAt   DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  adminNotes         String?
+  adminLastReadAt    DateTime?
+  customerLastReadAt DateTime?
+  updatedAt          DateTime      @updatedAt
+  items              OrderItem[]
+  messages           ChatMessage[]
+
+  @@index([status])
+  @@index([placedAt])
+  @@index([userId])
+}
+
+model OrderItem {
+  id             String         @id @default(cuid())
+  orderId        String
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  state          OrderItemState @default(ACTIVE)
+  soldAt         DateTime?
+  // ---- Snapshot taken when the order was placed ----
+  titleEn        String
+  titleFr        String?
+  categoryId     String?
+  categoryName   String
+  batchId        String?
+  batchName      String?
+  brand          String?
+  letterSizes    LetterSize[]
+  euSizes        Int[]
+  sizeNotes      String?
+  measurements   Json           @default("{}")
+  condition      Condition
+  imageKey       String?
+  originalPrice  Int
+  discountAmount Int
+  finalPrice     Int
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([state, soldAt])
+}
+
+enum MessageSender {
+  ADMIN
+  CUSTOMER
+}
+
+model ChatMessage {
+  id        String        @id @default(cuid())
+  orderId   String
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sender    MessageSender
+  body      String
+  createdAt DateTime      @default(now())
+
+  @@index([orderId, createdAt])
+}

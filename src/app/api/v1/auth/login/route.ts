@@ -1,0 +1,29 @@
+import { LoginBody } from "@/server/auth/schemas";
+import { authResponse, isTokenMode } from "@/server/auth/respond";
+import { AuthError, login, normalizeEmail } from "@/server/auth/service";
+import { assertSameOrigin } from "@/server/http/auth";
+import { ApiError } from "@/server/http/errors";
+import { clientIp, handler, parseJson } from "@/server/http/handler";
+import { loginLimiter } from "@/server/rate-limit";
+
+export const POST = handler(async (req) => {
+  assertSameOrigin(req);
+  const body = await parseJson(req, LoginBody);
+  const key = `${clientIp(req)}|${normalizeEmail(body.email)}`;
+
+  const limit = loginLimiter.hit(key);
+  if (!limit.allowed) {
+    throw new ApiError(429, "RATE_LIMITED", "Too many login attempts. Please wait and try again.", undefined, {
+      "Retry-After": String(limit.retryAfterSeconds),
+    });
+  }
+
+  try {
+    const { user, tokens } = await login(body.email, body.password);
+    loginLimiter.reset(key);
+    return authResponse(user, tokens, isTokenMode(req));
+  } catch (e) {
+    if (e instanceof AuthError) throw new ApiError(401, e.code, e.message);
+    throw e;
+  }
+});
