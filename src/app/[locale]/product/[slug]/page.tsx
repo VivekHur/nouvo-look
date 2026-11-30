@@ -7,6 +7,10 @@ import { formatSizes } from "@/lib/sizes";
 import { Price } from "@/components/shop/Price";
 import { StatusBadges } from "@/components/shop/Badges";
 import { ProductGallery } from "@/components/shop/ProductGallery";
+import { AddToCartButton } from "@/components/shop/AddToCartButton";
+import { getSessionCartOwner } from "@/server/auth/session";
+import { findCart } from "@/server/services/cart";
+import { prisma } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +34,8 @@ export default async function ProductPage({ params }: Params) {
   setRequestLocale(locale);
   const p = await getShopProduct(slug, locale);
   if (!p) notFound();
+  const cart = await findCart(await getSessionCartOwner());
+  const inCart = cart ? !!(await prisma.cartItem.findUnique({ where: { cartId_productId: { cartId: cart.id, productId: p.id } } })) : false;
   const [t, tc, tch, tm] = await Promise.all([
     getTranslations("product"),
     getTranslations("condition"),
@@ -108,11 +114,7 @@ export default async function ProductPage({ params }: Params) {
           <div className="mt-6">
             {p.status === "AVAILABLE" && (
               <>
-                {/* Ordering is enabled in phase 4 (cart & checkout). */}
-                <button type="button" disabled className="w-full cursor-not-allowed rounded-full bg-ink py-4 text-sm font-medium text-white opacity-50">
-                  {t("addToCart")}
-                </button>
-                <p className="mt-2 text-center text-xs text-muted">{t("cartComingSoon")}</p>
+                <AddToCartButton productId={p.id} initialInCart={inCart} />
                 <p className="mt-3 text-center text-xs text-muted">{t("oneOfAKind")}</p>
               </>
             )}

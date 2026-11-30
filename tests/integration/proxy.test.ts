@@ -12,7 +12,7 @@ describe("route guard (proxy)", () => {
 
   it("tries a silent refresh when only the refresh cookie is present", async () => {
     const res = await proxy(makeRequest("/admin", { cookies: { nl_refresh: "abc" } }));
-    expect(res.headers.get("location")).toContain("/admin/session/refresh");
+    expect(res.headers.get("location")).toContain("/session/refresh?next=%2Fadmin");
   });
 
   it("lets the admin through", async () => {
@@ -64,5 +64,17 @@ describe("language routing", () => {
     expect(ok.headers.get("location")).toBeNull();
     const admin = await proxy(makeRequest("/admin"));
     expect(admin.headers.get("location")).toContain("/admin/login");
+  });
+});
+
+describe("customer session refresh", () => {
+  it("refreshes an expired customer session on a localized page", async () => {
+    const res = await proxy(makeRequest("/fr/account", { cookies: { nl_refresh: "abc" } }));
+    expect(res.headers.get("location")).toContain("/session/refresh?next=%2Ffr%2Faccount");
+  });
+  it("does nothing for guests or valid sessions", async () => {
+    expect((await proxy(makeRequest("/fr/account"))).headers.get("location")).toBeNull();
+    const token = await signAccessToken({ sub: "u2", role: "CUSTOMER" });
+    expect((await proxy(makeRequest("/fr/account", { cookies: { nl_access: token, nl_refresh: "abc" } }))).headers.get("location")).toBeNull();
   });
 });

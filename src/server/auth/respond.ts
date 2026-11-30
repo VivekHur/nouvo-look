@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ACCESS_COOKIE, REFRESH_COOKIE, REFRESH_TOKEN_TTL_DAYS, cookieOptions } from "./cookies";
+import { ACCESS_COOKIE, CART_COOKIE, REFRESH_COOKIE, REFRESH_TOKEN_TTL_DAYS, cookieOptions } from "./cookies";
 import type { PublicUser, TokenPair } from "./service";
 
 /**
@@ -17,6 +17,8 @@ export function authResponse(user: PublicUser, tokens: TokenPair, tokenMode: boo
   }
   const res = NextResponse.json({ user });
   setAuthCookies(res, tokens);
+  // Any guest cart has been merged into the account.
+  res.cookies.set(CART_COOKIE, "", cookieOptions(0));
   return res;
 }
 

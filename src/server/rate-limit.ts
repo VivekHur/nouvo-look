@@ -29,3 +29,9 @@ export function createRateLimiter(opts: { limit: number; windowMs: number }) {
 
 // 10 failed logins per 15 minutes per IP + email.
 export const loginLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60_000 });
+
+// Account creation: 10 per hour per IP.
+export const registerLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 });
+
+// Orders: 20 per hour per IP (generous for real customers, stops scripted abuse).
+export const orderLimiter = createRateLimiter({ limit: 20, windowMs: 60 * 60_000 });

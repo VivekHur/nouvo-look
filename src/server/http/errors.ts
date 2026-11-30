@@ -11,6 +11,9 @@ export type ErrorCode =
   | "RATE_LIMITED"
   | "INVALID_CREDENTIALS"
   | "INVALID_REFRESH_TOKEN"
+  | "ITEMS_UNAVAILABLE"
+  | "PRICE_CHANGED"
+  | "EMAIL_TAKEN"
   | "INTERNAL_ERROR";
 
 export class ApiError extends Error {

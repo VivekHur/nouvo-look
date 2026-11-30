@@ -5,6 +5,7 @@ import { assertSameOrigin } from "@/server/http/auth";
 import { ApiError } from "@/server/http/errors";
 import { clientIp, handler, parseJson } from "@/server/http/handler";
 import { loginLimiter } from "@/server/rate-limit";
+import { CART_COOKIE, mergeGuestCart } from "@/server/services/cart";
 
 export const POST = handler(async (req) => {
   assertSameOrigin(req);
@@ -21,6 +22,7 @@ export const POST = handler(async (req) => {
   try {
     const { user, tokens } = await login(body.email, body.password);
     loginLimiter.reset(key);
+    await mergeGuestCart(user.id, body.cartToken ?? req.cookies.get(CART_COOKIE)?.value);
     return authResponse(user, tokens, isTokenMode(req));
   } catch (e) {
     if (e instanceof AuthError) throw new ApiError(401, e.code, e.message);

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/server/db";
 import type { Role, User } from "@/generated/prisma/client";
-import { getDummyHash, verifyPassword } from "./password";
+import { getDummyHash, hashPassword, verifyPassword } from "./password";
 import { ACCESS_TOKEN_TTL_SECONDS, signAccessToken } from "./jwt";
 import { REFRESH_TOKEN_TTL_DAYS } from "./cookies";
 
@@ -16,7 +16,7 @@ export type TokenPair = {
 
 export class AuthError extends Error {
   constructor(
-    public code: "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN",
+    public code: "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "EMAIL_TAKEN",
     message: string,
   ) {
     super(message);
@@ -86,6 +86,22 @@ export async function refresh(refreshToken: string): Promise<{ user: PublicUser;
   if (claimed.count !== 1) throw new AuthError("INVALID_REFRESH_TOKEN", "Session expired, please log in again");
 
   return { user: toPublicUser(stored.user), tokens: await issueTokens(stored.user, now) };
+}
+
+/** Creates a customer account and logs it in. */
+export async function register(input: { name: string; email: string; password: string; phone?: string }) {
+  const email = normalizeEmail(input.email);
+  if (await prisma.user.findUnique({ where: { email } })) {
+    throw new AuthError("EMAIL_TAKEN", "An account with this email already exists. Please log in.");
+  }
+  const user = await prisma.user
+    .create({
+      data: { email, name: input.name, phone: input.phone || null, role: "CUSTOMER", passwordHash: await hashPassword(input.password) },
+    })
+    .catch(() => {
+      throw new AuthError("EMAIL_TAKEN", "An account with this email already exists. Please log in.");
+    });
+  return { user: toPublicUser(user), tokens: await issueTokens(user) };
 }
 
 export async function logout(refreshToken: string | undefined | null): Promise<void> {

@@ -4,6 +4,7 @@ export const LoginBody = z
   .object({
     email: z.string().trim().email().max(254).openapi({ example: "admin@example.com" }),
     password: z.string().min(1).max(200),
+    cartToken: z.string().max(100).optional().openapi({ description: "Guest cart to merge into the account (API clients)" }),
   })
   .openapi("LoginBody");
 

@@ -12,6 +12,7 @@ import {
   SellInput,
   SettingsPatch,
 } from "@/server/schemas/admin";
+import { CartItemInput, CheckoutInput, RegisterBody } from "@/server/schemas/shop";
 
 /**
  * OpenAPI document for /api/v1, generated from the same Zod schemas
@@ -190,6 +191,107 @@ export function buildOpenApiDocument() {
     summary: "Active categories with the number of visible items",
     request: { query: localeQuery },
     responses: { 200: ok(z.object({ items: z.array(z.object({ slug: z.string(), name: z.string(), count: z.number() })) })) },
+  });
+
+  // ---------------------------------------------------------------- Cart, checkout, customer accounts
+  const cartHeaders = z.object({
+    "x-cart-token": z.string().optional().openapi({ description: "Guest cart token (API clients). Websites use the nl_cart cookie. Logged-in customers use their account cart." }),
+    "x-auth-mode": z.enum(["token"]).optional().openapi({ description: "Send `token` to receive a new guest cart's token as `cartToken` in the body" }),
+  });
+  const CartLine = z.object({
+    productId: z.string(),
+    slug: z.string(),
+    title: z.string(),
+    letterSizes: z.array(z.string()),
+    euSizes: z.array(z.number()),
+    imageUrl: z.string().nullable(),
+    pricing: ShopPricing,
+    available: z.boolean(),
+    reason: z.enum(["RESERVED", "SOLD", "UNAVAILABLE"]).nullable().openapi({ description: "Why the item can't be ordered (it stays in the cart, excluded from totals)" }),
+  });
+  const Cart = registry.register(
+    "Cart",
+    z.object({
+      items: z.array(CartLine),
+      availableCount: z.number(),
+      subtotal: z.number(),
+      discountTotal: z.number(),
+      deliveryFee: z.number(),
+      total: z.number(),
+      canCheckout: z.boolean(),
+      paymentQrAvailable: z.boolean(),
+      cartToken: z.string().optional().openapi({ description: "Only when a guest cart was just created in token mode" }),
+    }),
+  );
+  registry.registerPath({ method: "get", path: "/api/v1/cart", tags: ["Cart"], summary: "Current cart", request: { headers: cartHeaders }, responses: { 200: ok(Cart) } });
+  registry.registerPath({
+    method: "post",
+    path: "/api/v1/cart/items",
+    tags: ["Cart"],
+    summary: "Add an item (creates a guest cart if needed)",
+    request: { headers: cartHeaders, body: { content: { "application/json": { schema: CartItemInput } } } },
+    responses: { 200: ok(Cart), 404: err("Not available"), 409: err("Reserved or sold (ITEMS_UNAVAILABLE)") },
+  });
+  registry.registerPath({
+    method: "delete",
+    path: "/api/v1/cart/items/{productId}",
+    tags: ["Cart"],
+    summary: "Remove an item",
+    request: { headers: cartHeaders, params: z.object({ productId: z.string() }) },
+    responses: { 200: ok(Cart) },
+  });
+
+  const CustomerOrder = registry.register("CustomerOrder", z.object({ number: z.number(), displayNumber: z.string(), status: z.string(), total: z.number() }).passthrough());
+  registry.registerPath({
+    method: "post",
+    path: "/api/v1/orders",
+    tags: ["Orders"],
+    summary: "Place an order from the cart (items are reserved immediately; all prices computed on the server)",
+    request: { headers: cartHeaders.pick({ "x-cart-token": true }), body: { content: { "application/json": { schema: CheckoutInput } } } },
+    responses: {
+      201: ok(
+        z.object({ number: z.number(), displayNumber: z.string(), status: z.string(), total: z.number(), accessToken: z.string().openapi({ description: "Private token for the order page (X-Order-Token)" }), orderUrl: z.string() }),
+        "Order placed",
+      ),
+      409: err("ITEMS_UNAVAILABLE (details.productIds) or PRICE_CHANGED (details.total)"),
+      422: err("Validation error, or the cart changed"),
+      429: err("Too many orders"),
+    },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/orders",
+    tags: ["Orders"],
+    summary: "The logged-in customer's orders",
+    security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+    responses: { 200: ok(z.object({ items: z.array(z.object({ number: z.number(), displayNumber: z.string(), status: z.string(), total: z.number(), itemCount: z.number(), placedAt: z.string() })) })), 401: err("Not logged in") },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/orders/{number}",
+    tags: ["Orders"],
+    summary: "One order (logged-in owner, or the private token)",
+    request: {
+      params: z.object({ number: z.number() }),
+      headers: z.object({ "x-order-token": z.string().optional() }),
+      query: z.object({ locale: z.enum(["en", "fr"]).optional() }),
+    },
+    responses: { 200: ok(CustomerOrder), 404: err("Not found (or no access)") },
+  });
+  registry.registerPath({
+    method: "post",
+    path: "/api/v1/auth/register",
+    tags: ["Auth"],
+    summary: "Create a customer account (and log in; merges the guest cart)",
+    request: { headers: tokenModeHeader, body: { content: { "application/json": { schema: RegisterBody } } } },
+    responses: { 200: ok(AuthResponse), 409: err("Email already registered"), 422: err("Validation error"), 429: err("Too many attempts") },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/settings/public",
+    tags: ["Shop"],
+    summary: "Delivery fee and payment QR code",
+    responses: { 200: ok(z.object({ deliveryFee: z.number(), paymentQrAvailable: z.boolean(), paymentQrUrl: z.string().nullable() })) },
   });
 
   // ---------------------------------------------------------------- Admin catalogue

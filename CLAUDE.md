@@ -13,7 +13,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - [x] Phase 1: project setup, database (full schema), admin login, API docs skeleton, tests
 - [x] Phase 2: products, photos, categories, batches, discounts, settings (admin), sample data
 - [x] Phase 3: customer browsing, filters, product page, language switcher, public shop API
-- [ ] Phase 4: cart, checkout (QR / pay on delivery, map pin), reservation, customer accounts
+- [x] Phase 4: cart, checkout (QR / pay on delivery, map pin), reservation, confirmation email, customer accounts
 - [ ] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
 - [ ] Phase 6: order chat (polling), unread indicators
 - [ ] Phase 7: polish, emails, policy pages, performance
@@ -27,7 +27,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - Docker Compose project `thrift-site`: `web` (host port 3001), `db` (5434; 5433 was taken on the dev machine), `mailpit` (UI 8026, SMTP 1026). Ports are configurable in `.env`.
 - **sharp** for image processing.
 - **next-intl** (EN/FR routing + messages) and **yet-another-react-lightbox** (photo zoom; loaded only when a photo is tapped).
-- Approved for later phases (not installed yet): nodemailer, leaflet + react-leaflet.
+- **nodemailer** (SMTP; Mailpit in dev) and **leaflet + react-leaflet** (OpenStreetMap tiles, no API key; map code loads only when a map is shown).
 
 ## Running
 ```bash
@@ -54,6 +54,24 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
   - `src/server/services/shop.ts`: visibility rule, filters, search, sorting, localized cards and product details. Used by both the pages and the public API (`/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/categories`, language from `?locale=` or Accept-Language).
   - Filters live in the URL (`?category=&size=S,M&eu=38&min=&max=&condition=&sale=1&sort=&q=&page=`, built with `src/lib/shop-url.ts`). Invalid values are ignored rather than failing.
   - Shop "Show more" renders pages 1..N (no client-side state). The API returns one page at a time (24 per page).
+- **Cart** (`src/server/services/cart.ts`): a logged-in customer's cart belongs to the account. A guest cart is identified by a random token: the `nl_cart` httpOnly cookie (website), or the `X-Cart-Token` header (API; send `X-Auth-Mode: token` on the first add to get `cartToken` back). Only the token hash is stored. Login and register merge the guest cart into the account cart and clear the cookie. Max 30 items.
+  - Carts don't hold items. Availability is checked on every view: unavailable items (reserved, sold, hidden, deleted) stay listed with a `reason`, are excluded from totals, and checkout proceeds with the available ones only. With nothing orderable, the fee and total are 0.
+- **Checkout** (`placeOrder` in `src/server/services/orders.ts`): one transaction does all of this:
+  - reserve with `updateMany where status=AVAILABLE`; if the count is short, roll back with 409 `ITEMS_UNAVAILABLE` and `details.productIds`
+  - price everything on the server
+  - compare against the client's `expectedTotal`; a mismatch rolls back with 409 `PRICE_CHANGED` and `details.total`
+  - lock the current delivery fee onto the order
+  - snapshot the items and copy their photos
+  - create the order (PLACED) with a random access token (only its hash is stored)
+  - remove the ordered items from the buyer's cart only.
+
+  The client never sends prices. Pay by QR is refused if no QR code is set up.
+- **Order page** `/[locale]/orders/[number]?t=TOKEN` (API: `GET /api/v1/orders/{number}` with `X-Order-Token`). Access is for the logged-in owner, or anyone with the token; everything else gets 404. It shows the QR code and exact amount while a QR order is PLACED.
+- **Emails** (`src/server/email/*`): order confirmation in the order's language. Texts are in the `email` namespace of the messages files (via next-intl's `createTranslator`). The QR code is embedded inline (cid); product photos are linked via `APP_URL`, which must be the public URL in production. Sending failures are logged and don't fail the order.
+- **Customer accounts**: `POST /api/v1/auth/register` (CUSTOMER role) plus the same login, refresh and logout as the admin. Pages: `/[locale]/account` (order history), `/account/login`, `/account/register` (`?next=/checkout`). Guest orders aren't attached to an account created later.
+- **Session refresh** is shared: `src/app/session/refresh/route.ts`. The proxy sends browsers there when the access token expired but a refresh cookie exists, for admin pages and localized customer pages. A failed refresh sends admins to the login page; customers just continue as guests.
+- Phone validation: 7–15 digits, with spaces, dashes and a leading + allowed. The map pin must be inside Mauritius (lat −21…−10, lng 56…64, which covers Rodrigues and Agaléga); lat and lng are both given or both null.
+- Rate limits (in-memory, per IP): login 10 per 15 min per IP+email, register 10/h, orders 20/h.
 - Admin UI: server components read through services; client components (`src/components/admin/*`) change data through the API using `src/lib/admin-api.ts` (which refreshes the session automatically on a 401).
 - `src/proxy.ts`: Next 16 "proxy" (formerly middleware). It guards `/admin/*` (redirect to login, or silent refresh via `/admin/session/refresh`) and `/api/v1/admin/*` (401/403). Route handlers re-check with `requireAdmin()`.
 - Import `z` from `@/server/http/zod` in API schemas, so `.openapi()` is available.

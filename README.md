@@ -2,7 +2,7 @@
 
 An online shop for pre-loved women's clothing in Mauritius, in English and French. Every item is one-of-a-kind. Customers browse and order; the owner manages stock, orders and payments in the admin.
 
-> **Status:** Phase 3 of 7 (customer shop in English and French: browsing, filters, product pages).
+> **Status:** Phase 4 of 7 (cart, checkout with Pay by QR / Pay on delivery and map pin, reservations, confirmation emails, customer accounts).
 
 ## Requirements
 
@@ -52,7 +52,7 @@ If a port is already in use on your machine, change `WEB_PORT`, `DB_PORT`, `MAIL
 | Admin | http://localhost:3001/admin |
 | API documentation | http://localhost:3001/api/docs |
 | OpenAPI JSON | http://localhost:3001/api/openapi.json |
-| Mailpit (catches all emails in development) | http://localhost:8026 |
+| Mailpit (catches all emails in development, e.g. order confirmations) | http://localhost:8026 |
 | PostgreSQL (for a database GUI) | `localhost:5434`, credentials from `.env` |
 
 ### Admin password

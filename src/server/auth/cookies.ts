@@ -13,3 +13,7 @@ export function cookieOptions(maxAgeSeconds: number) {
     maxAge: maxAgeSeconds,
   };
 }
+
+/** Guest cart token (the cart itself is in the database). */
+export const CART_COOKIE = "nl_cart";
+export const CART_COOKIE_MAX_AGE = 90 * 86400;
