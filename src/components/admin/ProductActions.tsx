@@ -9,6 +9,7 @@ import { Button, Card, ErrorBox, Field, inputCls, StatusBadge } from "./ui";
 
 type Props = {
   productId: string;
+  slug: string;
   status: string;
   finalPrice: number;
   publishProblems: string[];
@@ -42,7 +43,16 @@ export function ProductActions(p: Props) {
   const action = (a: string) => () => run(() => api(`/api/v1/admin/products/${p.productId}/actions`, { body: { action: a } }));
 
   return (
-    <Card title={<span className="flex items-center gap-2">Status <StatusBadge status={p.status} /></span>}>
+    <Card
+      title={<span className="flex items-center gap-2">Status <StatusBadge status={p.status} /></span>}
+      actions={
+        ["AVAILABLE", "RESERVED", "SOLD"].includes(p.status) && (
+          <a href={`/en/product/${p.slug}`} target="_blank" rel="noopener" className="text-sm text-rose-700 underline">
+            View in shop ↗
+          </a>
+        )
+      }
+    >
       <div className="space-y-3 text-sm">
         {p.status === "DRAFT" && (
           <>

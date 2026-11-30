@@ -118,6 +118,80 @@ export function buildOpenApiDocument() {
     },
   });
 
+  // ---------------------------------------------------------------- Public shop
+  const localeQuery = z.object({
+    locale: z.enum(["en", "fr"]).optional().openapi({ description: "Language of titles/descriptions (default: Accept-Language, else en). French falls back to English when empty." }),
+  });
+  const ShopPricing = z.object({ originalPrice: z.number(), finalPrice: z.number(), discountAmount: z.number(), onSale: z.boolean() });
+  const ShopImg = z.object({ url: z.string(), thumbUrl: z.string(), width: z.number(), height: z.number() });
+  const ShopCardSchema = registry.register(
+    "ShopCard",
+    z.object({
+      id: z.string(),
+      slug: z.string(),
+      title: z.string(),
+      brand: z.string().nullable(),
+      category: z.object({ slug: z.string(), name: z.string() }).nullable(),
+      letterSizes: z.array(z.string()),
+      euSizes: z.array(z.number()),
+      condition: z.string().nullable(),
+      status: z.enum(["AVAILABLE", "RESERVED", "SOLD"]).openapi({ description: "RESERVED and SOLD items are shown with a badge and can't be ordered" }),
+      pricing: ShopPricing,
+      discountPercent: z.number(),
+      image: ShopImg.nullable(),
+    }),
+  );
+  const ShopProductSchema = registry.register(
+    "ShopProduct",
+    ShopCardSchema.omit({ image: true }).extend({
+      description: z.string(),
+      sizeNotes: z.string().nullable(),
+      measurements: z.array(z.object({ key: z.string(), cm: z.number() })),
+      discountEndsAt: z.string().nullable(),
+      images: z.array(ShopImg),
+    }),
+  );
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/products",
+    tags: ["Shop"],
+    summary: "Browse the shop (on sale, reserved, and recently sold items)",
+    request: {
+      // Documentation of the query string (parsing is lenient: invalid values are ignored).
+      query: localeQuery.extend({
+        category: z.string().optional().openapi({ description: "Category slug" }),
+        size: z.string().optional().openapi({ description: "Letter sizes, comma-separated, e.g. S,M" }),
+        eu: z.string().optional().openapi({ description: "EU sizes, comma-separated, e.g. 36,38" }),
+        min: z.number().int().optional().openapi({ description: "Minimum current price (Rs)" }),
+        max: z.number().int().optional().openapi({ description: "Maximum current price (Rs)" }),
+        condition: z.string().optional().openapi({ description: "Comma-separated: NEW_WITH_TAGS, LIKE_NEW, GOOD, FAIR" }),
+        sale: z.enum(["1"]).optional().openapi({ description: "Only items with an active discount" }),
+        sort: z.enum(["newest", "price_asc", "price_desc"]).optional(),
+        q: z.string().optional().openapi({ description: "Search in titles, brand and category" }),
+        page: z.number().int().optional().openapi({ description: "Page number (24 items per page)" }),
+      }),
+    },
+    responses: {
+      200: ok(z.object({ items: z.array(ShopCardSchema), total: z.number(), page: z.number(), pageSize: z.number(), hasMore: z.boolean() })),
+    },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/products/{slug}",
+    tags: ["Shop"],
+    summary: "Product details",
+    request: { params: z.object({ slug: z.string() }), query: localeQuery },
+    responses: { 200: ok(ShopProductSchema), 404: err("Not found or no longer visible") },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/categories",
+    tags: ["Shop"],
+    summary: "Active categories with the number of visible items",
+    request: { query: localeQuery },
+    responses: { 200: ok(z.object({ items: z.array(z.object({ slug: z.string(), name: z.string(), count: z.number() })) })) },
+  });
+
   // ---------------------------------------------------------------- Admin catalogue
   const adminSec: Record<string, string[]>[] = [{ bearerAuth: [] }, { cookieAuth: [] }];
   const adminErr = { 401: err("Not logged in"), 403: err("Not an admin") };

@@ -65,6 +65,7 @@ export default async function EditProductPage({
           <div className="lg:sticky lg:top-4">
             <ProductActions
               productId={product.id}
+              slug={product.slug}
               status={product.status}
               finalPrice={product.pricing.finalPrice}
               publishProblems={product.publishProblems}

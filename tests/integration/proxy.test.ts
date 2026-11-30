@@ -40,3 +40,29 @@ describe("route guard (proxy)", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 });
+
+describe("language routing", () => {
+  it("sends visitors from / to their language", async () => {
+    const en = await proxy(makeRequest("/"));
+    expect(en.headers.get("location")).toMatch(/\/en$/);
+    const fr = await proxy(makeRequest("/", { headers: { "accept-language": "fr-MU,fr;q=0.9,en;q=0.5" } }));
+    expect(fr.headers.get("location")).toMatch(/\/fr$/);
+  });
+
+  it("remembers the chosen language (cookie)", async () => {
+    const res = await proxy(makeRequest("/", { cookies: { NEXT_LOCALE: "fr" } }));
+    expect(res.headers.get("location")).toMatch(/\/fr$/);
+  });
+
+  it("adds the language to paths without one", async () => {
+    const res = await proxy(makeRequest("/product/abc"));
+    expect(res.headers.get("location")).toMatch(/\/en\/product\/abc$/);
+  });
+
+  it("leaves localized pages alone and still guards the admin", async () => {
+    const ok = await proxy(makeRequest("/fr/product/abc"));
+    expect(ok.headers.get("location")).toBeNull();
+    const admin = await proxy(makeRequest("/admin"));
+    expect(admin.headers.get("location")).toContain("/admin/login");
+  });
+});

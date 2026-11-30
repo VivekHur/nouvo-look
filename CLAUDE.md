@@ -12,7 +12,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 ## Current status
 - [x] Phase 1: project setup, database (full schema), admin login, API docs skeleton, tests
 - [x] Phase 2: products, photos, categories, batches, discounts, settings (admin), sample data
-- [ ] Phase 3: customer browsing, filters, product page, language switcher
+- [x] Phase 3: customer browsing, filters, product page, language switcher, public shop API
 - [ ] Phase 4: cart, checkout (QR / pay on delivery, map pin), reservation, customer accounts
 - [ ] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
 - [ ] Phase 6: order chat (polling), unread indicators
@@ -26,7 +26,8 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - **Vitest** for tests.
 - Docker Compose project `thrift-site`: `web` (host port 3001), `db` (5434; 5433 was taken on the dev machine), `mailpit` (UI 8026, SMTP 1026). Ports are configurable in `.env`.
 - **sharp** for image processing.
-- Approved for later phases (not installed yet): next-intl, nodemailer, leaflet + react-leaflet, yet-another-react-lightbox.
+- **next-intl** (EN/FR routing + messages) and **yet-another-react-lightbox** (photo zoom; loaded only when a photo is tapped).
+- Approved for later phases (not installed yet): nodemailer, leaflet + react-leaflet.
 
 ## Running
 ```bash
@@ -47,6 +48,12 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
 - `src/lib/*`: pure rules shared by server and UI: `pricing.ts` (discounts, totals), `sizes.ts`, `measurements.ts`, `dates.ts` (Mauritius UTC+4 day handling), `money.ts`. The UI uses them only for previews.
 - `src/server/storage/*`: the `StorageDriver` interface plus `LocalDiskStorage` (Docker volume at `UPLOADS_DIR`). Files are served by `src/app/media/[...key]/route.ts` with immutable caching (keys contain random ids).
 - `src/server/images.ts`: upload pipeline. JPEG/PNG/WebP(/AVIF) only, detected from content, max 15 MB. Auto-rotates, strips all metadata, and saves WebP large (1600px) + thumb (600px). The QR code is stored as lossless PNG (max 1000px).
+- **Customer site** (`src/app/[locale]/...`): its own root layout with `<html lang>`. The admin has a separate root layout (`src/app/admin/layout.tsx`), and there is no `src/app/layout.tsx`.
+  - i18n: `src/i18n/{routing,request,navigation}.ts`, texts in `messages/en.json` + `messages/fr.json` (a test checks that both have the same keys). **Every customer-facing string goes in both files.** Use `Link`/`useRouter` from `@/i18n/navigation` on customer pages.
+  - `src/proxy.ts` runs next-intl's middleware for customer paths ("/" → visitor's language via cookie/Accept-Language; paths without a language get /en) and the admin guard for /admin and /api/v1/admin.
+  - `src/server/services/shop.ts`: visibility rule, filters, search, sorting, localized cards and product details. Used by both the pages and the public API (`/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/categories`, language from `?locale=` or Accept-Language).
+  - Filters live in the URL (`?category=&size=S,M&eu=38&min=&max=&condition=&sale=1&sort=&q=&page=`, built with `src/lib/shop-url.ts`). Invalid values are ignored rather than failing.
+  - Shop "Show more" renders pages 1..N (no client-side state). The API returns one page at a time (24 per page).
 - Admin UI: server components read through services; client components (`src/components/admin/*`) change data through the API using `src/lib/admin-api.ts` (which refreshes the session automatically on a 401).
 - `src/proxy.ts`: Next 16 "proxy" (formerly middleware). It guards `/admin/*` (redirect to login, or silent refresh via `/admin/session/refresh`) and `/api/v1/admin/*` (401/403). Route handlers re-check with `requireAdmin()`.
 - Import `z` from `@/server/http/zod` in API schemas, so `.openapi()` is available.
@@ -79,5 +86,13 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
 - **Tests** use a separate `thrift_test` database (created by `docker/db-init`). `tests/helpers.ts#resetDb` uses DELETE with FK checks paused, because TRUNCATE is very slow on Docker volumes.
 - In route handlers, **redirect with relative `Location` headers**: inside Docker, `req.url` is `0.0.0.0:3000`.
 - Route files (`route.ts`) must only export HTTP handlers; put helpers in services.
+- Shop visibility: not deleted AND (AVAILABLE or RESERVED or SOLD with `soldAt` within `soldVisibleDays`). Drafts and hidden items never show. Reserved and sold items are dimmed with a badge and can't be ordered.
+- Shop filtering: category, size, condition and search run in SQL. Price range, "on sale" and price sorting use the *current* discounted price, so they run in memory on that subset. That's fine for a single seller's catalogue (hundreds to a few thousand live items); revisit if it grows much larger.
+- Size filters: a piece matches if any of its letter OR EU sizes is selected. Search matches all words against EN/FR title, brand and EN/FR category name.
+- Inactive categories are hidden from the shop's category chips, but their products stay visible. Chips only show categories that currently have visible items.
+- Product text: French title/description fall back to English when empty. Size notes are a single free-text field, shown as typed.
+- Images on customer pages are plain `<img>` with `srcset` (600px thumb / 1600px large), already optimized on upload, so next/image isn't used.
+- The "Add to cart" button is shown disabled until phase 4.
+- Vitest: `server.deps.inline: ["next-intl"]` is needed (its ESM build imports `next/server` without an extension).
 - Seed: default categories are added when none exist. With `SEED_SAMPLE_DATA=true`, sample products with generated placeholder photos are added once, when there are no products (`prisma/sample-data.ts`, which uses the real services).
 - Docker creates an empty root-owned `.next/` on the host (the mount point for the `next_cache` volume). To run `next build` on the host, copy the project elsewhere first.

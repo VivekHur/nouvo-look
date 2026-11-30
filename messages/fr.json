@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "title": "Nouvo Look · Mode de seconde main à Maurice",
+    "description": "Vêtements femme de seconde main sélectionnés avec soin à Maurice. Des pièces uniques à petits prix."
+  },
+  "nav": {
+    "home": "Boutique",
+    "search": "Rechercher",
+    "searchPlaceholder": "Robes, marques…",
+    "closeSearch": "Fermer la recherche",
+    "language": "Langue",
+    "switchTo": "English"
+  },
+  "home": {
+    "heroTitle": "Déjà aimées, à vous maintenant",
+    "heroSubtitle": "Mode de seconde main sélectionnée avec soin à Maurice. Chaque pièce est unique."
+  },
+  "shop": {
+    "filters": "Filtres",
+    "filtersActive": "Filtres ({count})",
+    "sort": "Trier",
+    "sortNewest": "Nouveautés",
+    "sortPriceAsc": "Prix croissant",
+    "sortPriceDesc": "Prix décroissant",
+    "category": "Catégorie",
+    "allCategories": "Tout",
+    "letterSize": "Taille",
+    "euSize": "Taille EU",
+    "price": "Prix (Rs)",
+    "min": "Min",
+    "max": "Max",
+    "condition": "État",
+    "onSale": "En promotion uniquement",
+    "apply": "Voir les résultats",
+    "clear": "Tout effacer",
+    "close": "Fermer",
+    "resultCount": "{count, plural, =0 {Aucun article} one {# article} other {# articles}}",
+    "searchResults": "Résultats pour « {query} »",
+    "noResults": "Aucun article ne correspond à votre recherche pour le moment.",
+    "noResultsHint": "Essayez de retirer un filtre. De nouvelles pièces arrivent régulièrement.",
+    "clearFilters": "Effacer les filtres",
+    "showMore": "Voir plus",
+    "showing": "{shown} sur {total}"
+  },
+  "badge": {
+    "reserved": "Réservé",
+    "sold": "Vendu",
+    "sale": "−{percent} %"
+  },
+  "product": {
+    "back": "Retour à la boutique",
+    "size": "Taille",
+    "euSize": "EU",
+    "sizeNotes": "Coupe",
+    "measurements": "Mesures",
+    "measurementsHint": "Mesurées à plat, en centimètres.",
+    "condition": "État",
+    "brand": "Marque",
+    "category": "Catégorie",
+    "description": "Description",
+    "details": "Détails",
+    "addToCart": "Ajouter au panier",
+    "cartComingSoon": "Les commandes ouvrent bientôt.",
+    "reservedText": "Quelqu'un vient de commander cette pièce. Elle pourrait revenir si la commande n'aboutit pas.",
+    "soldText": "Cette pièce a trouvé une nouvelle maison.",
+    "oneOfAKind": "Pièce unique : un seul exemplaire.",
+    "finalSaleTitle": "Toutes les ventes sont définitives",
+    "finalSaleText": "Nous n'acceptons ni retours ni échanges : vérifiez bien la taille et les mesures.",
+    "photo": "Photo {index} sur {total}",
+    "zoomHint": "Touchez une photo pour zoomer",
+    "wasPrice": "Prix d'origine",
+    "nowPrice": "Prix"
+  },
+  "condition": {
+    "NEW_WITH_TAGS": "Neuf avec étiquette",
+    "LIKE_NEW": "Comme neuf",
+    "GOOD": "Bon état",
+    "FAIR": "État correct"
+  },
+  "conditionHelp": {
+    "NEW_WITH_TAGS": "Jamais porté, étiquette d'origine attachée.",
+    "LIKE_NEW": "Porté une ou deux fois, aucun signe d'usure visible.",
+    "GOOD": "Porté avec soin, légers signes d'usure.",
+    "FAIR": "Usure visible, décrite dans les détails."
+  },
+  "measurement": {
+    "bust": "Poitrine",
+    "waist": "Taille",
+    "hips": "Hanches",
+    "length": "Longueur",
+    "inseam": "Entrejambe",
+    "shoulders": "Épaules",
+    "sleeve": "Manche"
+  },
+  "footer": {
+    "tagline": "Mode femme de seconde main, Maurice.",
+    "finalSale": "Toutes les ventes sont définitives.",
+    "rights": "© {year} Nouvo Look"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "Cette page n'existe pas, ou l'article n'est plus disponible.",
+    "back": "Retour à la boutique"
+  }
+}

@@ -2,7 +2,7 @@
 
 An online shop for pre-loved women's clothing in Mauritius, in English and French. Every item is one-of-a-kind. Customers browse and order; the owner manages stock, orders and payments in the admin.
 
-> **Status:** Phase 2 of 7 (admin: products, photos, categories, batches, discounts, settings).
+> **Status:** Phase 3 of 7 (customer shop in English and French: browsing, filters, product pages).
 
 ## Requirements
 
@@ -48,7 +48,7 @@ If a port is already in use on your machine, change `WEB_PORT`, `DB_PORT`, `MAIL
 
 | What | URL |
 |---|---|
-| Website | http://localhost:3001 |
+| Website (shop) | http://localhost:3001 (opens /en or /fr depending on the browser language) |
 | Admin | http://localhost:3001/admin |
 | API documentation | http://localhost:3001/api/docs |
 | OpenAPI JSON | http://localhost:3001/api/openapi.json |

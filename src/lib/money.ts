@@ -1,6 +1,7 @@
-/** Formats whole rupees, e.g. 1250 → "Rs 1,250". */
-export function formatRs(amount: number): string {
-  return `Rs ${amount.toLocaleString("en-US")}`;
+/** Formats whole rupees: en "Rs 1,250", fr "Rs 1 250". */
+export function formatRs(amount: number, locale: string = "en"): string {
+  const n = amount.toLocaleString(locale === "fr" ? "fr-FR" : "en-US");
+  return `Rs ${n.replace(/ /g, " ")}`;
 }
 
 /** Order number as shown to people, e.g. 123 → "NL-000123". */

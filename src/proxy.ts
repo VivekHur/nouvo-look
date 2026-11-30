@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import createIntlMiddleware from "next-intl/middleware";
+import { routing } from "@/i18n/routing";
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/server/auth/cookies";
 import { verifyAccessToken } from "@/server/auth/jwt";
 
+const intl = createIntlMiddleware(routing);
+
 /**
  * Route guard (Next.js 16 "proxy", formerly middleware).
+ * - Customer pages: language routing (/en/..., /fr/...; "/" picks the visitor's language).
  * - /admin pages: admins only, otherwise redirect to the login page
  *   (or silently refresh the session if a refresh cookie exists).
  * - /api/v1/admin: admins only (route handlers check again).
@@ -12,6 +17,9 @@ const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/session/refresh"];
 
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  if (!isAdminPage && !pathname.startsWith("/api/")) return intl(req);
 
   if (PUBLIC_ADMIN_PATHS.some((p) => pathname === p)) return NextResponse.next();
 
@@ -42,5 +50,6 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/v1/admin/:path*"],
+  // Everything except the public API, media files, Next internals and files with an extension.
+  matcher: ["/((?!api|media|_next|.*\\..*).*)", "/api/v1/admin/:path*"],
 };

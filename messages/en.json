@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "title": "Nouvo Look · Pre-loved fashion in Mauritius",
+    "description": "Hand-picked pre-loved women's clothing in Mauritius. One-of-a-kind pieces at gentle prices."
+  },
+  "nav": {
+    "home": "Shop",
+    "search": "Search",
+    "searchPlaceholder": "Search dresses, brands…",
+    "closeSearch": "Close search",
+    "language": "Language",
+    "switchTo": "Français"
+  },
+  "home": {
+    "heroTitle": "Pre-loved, newly yours",
+    "heroSubtitle": "Hand-picked second-hand fashion in Mauritius. Every piece is one of a kind."
+  },
+  "shop": {
+    "filters": "Filters",
+    "filtersActive": "Filters ({count})",
+    "sort": "Sort",
+    "sortNewest": "Newest",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "category": "Category",
+    "allCategories": "All",
+    "letterSize": "Size",
+    "euSize": "EU size",
+    "price": "Price (Rs)",
+    "min": "Min",
+    "max": "Max",
+    "condition": "Condition",
+    "onSale": "On sale only",
+    "apply": "Show results",
+    "clear": "Clear all",
+    "close": "Close",
+    "resultCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+    "searchResults": "Results for “{query}”",
+    "noResults": "Nothing matches your search yet.",
+    "noResultsHint": "Try removing a filter. New pieces arrive regularly.",
+    "clearFilters": "Clear filters",
+    "showMore": "Show more",
+    "showing": "Showing {shown} of {total}"
+  },
+  "badge": {
+    "reserved": "Reserved",
+    "sold": "Sold",
+    "sale": "−{percent}%"
+  },
+  "product": {
+    "back": "Back to shop",
+    "size": "Size",
+    "euSize": "EU",
+    "sizeNotes": "Fit",
+    "measurements": "Measurements",
+    "measurementsHint": "Measured flat, in centimetres.",
+    "condition": "Condition",
+    "brand": "Brand",
+    "category": "Category",
+    "description": "Description",
+    "details": "Details",
+    "addToCart": "Add to cart",
+    "cartComingSoon": "Ordering opens soon.",
+    "reservedText": "Someone has just ordered this piece. It may come back if the order doesn't go through.",
+    "soldText": "This piece has found a new home.",
+    "oneOfAKind": "One of a kind: only one available.",
+    "finalSaleTitle": "All sales are final",
+    "finalSaleText": "We don't accept returns or exchanges, so please check the size and measurements carefully.",
+    "photo": "Photo {index} of {total}",
+    "zoomHint": "Tap a photo to zoom",
+    "wasPrice": "Original price",
+    "nowPrice": "Price"
+  },
+  "condition": {
+    "NEW_WITH_TAGS": "New with tags",
+    "LIKE_NEW": "Like new",
+    "GOOD": "Good",
+    "FAIR": "Fair"
+  },
+  "conditionHelp": {
+    "NEW_WITH_TAGS": "Never worn, original tags attached.",
+    "LIKE_NEW": "Worn once or twice, no visible signs of wear.",
+    "GOOD": "Gently worn, minor signs of wear.",
+    "FAIR": "Visible wear, described in the details."
+  },
+  "measurement": {
+    "bust": "Bust",
+    "waist": "Waist",
+    "hips": "Hips",
+    "length": "Length",
+    "inseam": "Inseam",
+    "shoulders": "Shoulders",
+    "sleeve": "Sleeve"
+  },
+  "footer": {
+    "tagline": "Pre-loved women's fashion, Mauritius.",
+    "finalSale": "All sales are final.",
+    "rights": "© {year} Nouvo Look"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page doesn't exist, or the item is no longer available.",
+    "back": "Back to the shop"
+  }
+}
