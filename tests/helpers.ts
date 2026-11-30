@@ -29,7 +29,13 @@ export async function createUser(opts: { email: string; password: string; role?:
 
 export function makeRequest(
   url: string,
-  init: { method?: string; body?: unknown; headers?: Record<string, string>; cookies?: Record<string, string> } = {},
+  init: {
+    method?: string;
+    body?: unknown;
+    form?: FormData;
+    headers?: Record<string, string>;
+    cookies?: Record<string, string>;
+  } = {},
 ) {
   const headers = new Headers(init.headers);
   headers.set("host", "localhost:3000");
@@ -45,8 +51,28 @@ export function makeRequest(
   return new NextRequest(new URL(url, "http://localhost:3000"), {
     method: init.method ?? "GET",
     headers,
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    body: init.form ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
   });
+}
+
+/** Authorization header for an admin (tokens are verified without a DB lookup). */
+export async function adminHeaders() {
+  const { signAccessToken } = await import("@/server/auth/jwt");
+  return { authorization: `Bearer ${await signAccessToken({ sub: "test-admin", role: "ADMIN" })}` };
+}
+
+/** Builds route params the way Next.js passes them. */
+export const ctx = <P extends Record<string, string>>(params: P) => ({ params: Promise.resolve(params) });
+
+export async function testJpeg(color = "#e8c4c0", width = 800, height = 1000) {
+  const sharp = (await import("sharp")).default;
+  return sharp({ create: { width, height, channels: 3, background: color } }).jpeg().toBuffer();
+}
+
+export function photoForm(data: Buffer, name = "photo.jpg", type = "image/jpeg") {
+  const form = new FormData();
+  form.append("file", new File([new Uint8Array(data)], name, { type }));
+  return form;
 }
 
 export const noCtx = { params: Promise.resolve({}) };

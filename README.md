@@ -2,7 +2,7 @@
 
 An online shop for pre-loved women's clothing in Mauritius, in English and French. Every item is one-of-a-kind. Customers browse and order; the owner manages stock, orders and payments in the admin.
 
-> **Status:** Phase 1 of 7 (project setup, database, admin login).
+> **Status:** Phase 2 of 7 (admin: products, photos, categories, batches, discounts, settings).
 
 ## Requirements
 
@@ -27,7 +27,10 @@ The first start takes a few minutes while images build. Later starts take second
 On every start, the app automatically:
 1. installs dependencies if `package-lock.json` changed
 2. applies database migrations
-3. runs the seed script, which creates the admin account and default settings. It's safe to run repeatedly.
+3. runs the seed script. It's safe to run repeatedly. It creates:
+   - the admin account and default settings (delivery fee Rs 100, sold items visible for 2 days)
+   - default categories (Dresses, Tops, Skirts, Jeans, Trousers, Jackets, Accessories) if there are none
+   - with `SEED_SAMPLE_DATA=true`: 13 sample products with placeholder photos, and a sample batch with 3 drafts. These are added only when the shop has no products. Set it to `false` for real use.
 
 ### Editing `.env`
 
@@ -57,6 +60,13 @@ If a port is already in use on your machine, change `WEB_PORT`, `DB_PORT`, `MAIL
 - The admin is created on first start from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 - After that, changing `ADMIN_PASSWORD` does nothing **unless** you also set `ADMIN_RESET_PASSWORD=true` and restart (`docker compose restart web`). Set it back to `false` afterwards. A reset logs out all existing sessions.
 - Changing `ADMIN_EMAIL` and restarting renames the admin account. There is only ever one admin.
+
+## Photos
+
+- Accepted: JPEG, PNG and WebP, up to 15 MB each, max 12 photos per product.
+- On upload, each photo is rotated upright, **all metadata (including GPS location) is removed**, and it's converted to WebP (a 1600 px version plus a 600 px thumbnail).
+- iPhone: the browser usually converts photos to JPEG automatically. If you get a "HEIC" error, on the iPhone go to **Settings › Camera › Formats** and choose **Most Compatible**.
+- Photos are stored in the `thrift-site_uploads` Docker volume (see Backups).
 
 ## Common commands
 

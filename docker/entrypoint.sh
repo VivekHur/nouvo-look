@@ -15,7 +15,14 @@ echo "[entrypoint] Generating Prisma client..."
 npx prisma generate
 
 echo "[entrypoint] Applying database migrations..."
-npx prisma migrate deploy
+# Retry for up to ~60s in case the database is still starting.
+n=0
+until npx prisma migrate deploy; do
+  n=$((n + 1))
+  if [ "$n" -ge 12 ]; then echo "[entrypoint] Database not reachable, giving up."; exit 1; fi
+  echo "[entrypoint] Database not ready yet, retrying in 5s..."
+  sleep 5
+done
 
 echo "[entrypoint] Seeding (safe to run every start)..."
 npx prisma db seed

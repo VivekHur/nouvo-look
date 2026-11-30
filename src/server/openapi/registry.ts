@@ -1,6 +1,17 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from "@asteasolutions/zod-to-openapi";
 import { z } from "@/server/http/zod";
 import { AuthResponse, LoginBody, RefreshBody, UserSchema } from "@/server/auth/schemas";
+import {
+  BatchInput,
+  CategoryInput,
+  CategoryPatch,
+  ImageOrderInput,
+  ProductActionInput,
+  ProductInput,
+  ProductPatch,
+  SellInput,
+  SettingsPatch,
+} from "@/server/schemas/admin";
 
 /**
  * OpenAPI document for /api/v1, generated from the same Zod schemas
@@ -106,6 +117,123 @@ export function buildOpenApiDocument() {
       403: err("Not an admin"),
     },
   });
+
+  // ---------------------------------------------------------------- Admin catalogue
+  const adminSec: Record<string, string[]>[] = [{ bearerAuth: [] }, { cookieAuth: [] }];
+  const adminErr = { 401: err("Not logged in"), 403: err("Not an admin") };
+  const jsonBody = (schema: z.ZodType) => ({ body: { content: { "application/json": { schema } } } });
+  const fileBody = {
+    body: {
+      content: {
+        "multipart/form-data": {
+          schema: z.object({ file: z.string().openapi({ format: "binary", description: "JPEG, PNG or WebP, max 15 MB" }) }),
+        },
+      },
+    },
+  };
+  const idParam = z.object({ id: z.string() });
+  const anyJson = (d = "OK") => ({ description: d, content: { "application/json": { schema: z.object({}).passthrough() } } });
+
+  const Pricing = registry.register(
+    "Pricing",
+    z.object({ originalPrice: z.number(), finalPrice: z.number(), discountAmount: z.number(), onSale: z.boolean() }),
+  );
+  const Image = registry.register(
+    "ProductImage",
+    z.object({ id: z.string(), url: z.string(), thumbUrl: z.string(), width: z.number(), height: z.number() }),
+  );
+  const AdminProduct = registry.register(
+    "AdminProduct",
+    z
+      .object({
+        id: z.string(),
+        slug: z.string(),
+        status: z.enum(["DRAFT", "AVAILABLE", "RESERVED", "SOLD", "HIDDEN"]),
+        titleEn: z.string(),
+        price: z.number(),
+        images: z.array(Image),
+        pricing: Pricing,
+        publishProblems: z.array(z.string()).openapi({ description: "What's missing before it can go on sale" }),
+      })
+      .passthrough(),
+  );
+  const Settings = registry.register(
+    "AdminSettings",
+    z.object({ deliveryFee: z.number(), soldVisibleDays: z.number(), paymentQrUrl: z.string().nullable() }),
+  );
+
+  const path = (method: "get" | "post" | "put" | "patch" | "delete", p: string, summary: string, extra: object = {}) =>
+    registry.registerPath({ method, path: p, tags: ["Admin"], summary, security: adminSec, responses: { 200: anyJson(), ...adminErr }, ...extra });
+
+  path("get", "/api/v1/admin/categories", "List categories (with product counts)");
+  path("post", "/api/v1/admin/categories", "Create a category", { request: jsonBody(CategoryInput), responses: { 201: anyJson("Created"), 422: err("Validation error"), ...adminErr } });
+  path("patch", "/api/v1/admin/categories/{id}", "Update a category", { request: { params: idParam, ...jsonBody(CategoryPatch) } });
+  path("delete", "/api/v1/admin/categories/{id}", "Delete a category (only if it has no products)", {
+    request: { params: idParam },
+    responses: { 204: { description: "Deleted" }, 409: err("Category still has products"), ...adminErr },
+  });
+
+  path("get", "/api/v1/admin/products", "List products", {
+    request: {
+      query: z.object({
+        status: z.enum(["DRAFT", "AVAILABLE", "RESERVED", "SOLD", "HIDDEN"]).optional(),
+        categoryId: z.string().optional(),
+        batchId: z.string().optional(),
+        q: z.string().optional(),
+        page: z.number().optional(),
+        pageSize: z.number().optional(),
+      }),
+    },
+    responses: { 200: ok(z.object({ items: z.array(AdminProduct), total: z.number(), page: z.number(), pageSize: z.number() })), ...adminErr },
+  });
+  path("post", "/api/v1/admin/products", "Create a product (as a draft)", {
+    request: jsonBody(ProductInput),
+    responses: { 201: ok(AdminProduct, "Created"), 422: err("Validation error"), ...adminErr },
+  });
+  path("get", "/api/v1/admin/products/{id}", "Get a product", { request: { params: idParam }, responses: { 200: ok(AdminProduct), 404: err("Not found"), ...adminErr } });
+  path("patch", "/api/v1/admin/products/{id}", "Edit a product (any field, including price)", {
+    request: { params: idParam, ...jsonBody(ProductPatch) },
+    responses: { 200: ok(AdminProduct), 422: err("Validation error"), ...adminErr },
+  });
+  path("delete", "/api/v1/admin/products/{id}", "Delete a product (soft delete; not while reserved)", {
+    request: { params: idParam },
+    responses: { 204: { description: "Deleted" }, 409: err("Reserved"), ...adminErr },
+  });
+  path("post", "/api/v1/admin/products/{id}/images", "Upload one photo (converted to WebP, resized, metadata stripped)", {
+    request: { params: idParam, ...fileBody },
+    responses: { 201: ok(Image, "Uploaded"), 422: err("Not a supported image"), ...adminErr },
+  });
+  path("put", "/api/v1/admin/products/{id}/images", "Reorder photos (first = main photo)", {
+    request: { params: idParam, ...jsonBody(ImageOrderInput) },
+    responses: { 200: ok(z.object({ images: z.array(Image) })), ...adminErr },
+  });
+  path("delete", "/api/v1/admin/products/{id}/images/{imageId}", "Delete a photo", {
+    request: { params: z.object({ id: z.string(), imageId: z.string() }) },
+    responses: { 204: { description: "Deleted" }, ...adminErr },
+  });
+  path("post", "/api/v1/admin/products/{id}/actions", "Change status: publish / unhide (→ on sale), hide, release (reserved → on sale)", {
+    request: { params: idParam, ...jsonBody(ProductActionInput) },
+    responses: { 200: ok(AdminProduct), 409: err("Not allowed from the current status"), 422: err("Not ready to go on sale"), ...adminErr },
+  });
+  path("post", "/api/v1/admin/products/{id}/sell", "Mark as sold. Reserved item: sold in its order. Item on sale: offline sale (customerName and paymentMethod required), recorded in sales history.", {
+    request: { params: idParam, ...jsonBody(SellInput) },
+    responses: { 200: ok(AdminProduct), 409: err("Not allowed from the current status"), 422: err("Validation error"), ...adminErr },
+  });
+
+  path("get", "/api/v1/admin/batches", "List batches");
+  path("post", "/api/v1/admin/batches", "Create a batch with default values", { request: jsonBody(BatchInput), responses: { 201: anyJson("Created"), 422: err("Validation error"), ...adminErr } });
+  path("get", "/api/v1/admin/batches/{id}", "Get a batch", { request: { params: idParam } });
+  path("put", "/api/v1/admin/batches/{id}", "Update a batch (defaults only affect items created afterwards)", { request: { params: idParam, ...jsonBody(BatchInput) } });
+  path("delete", "/api/v1/admin/batches/{id}", "Delete a batch (its products are kept)", { request: { params: idParam }, responses: { 204: { description: "Deleted" }, ...adminErr } });
+  path("post", "/api/v1/admin/batches/{id}/photos", "Bulk upload: one photo → one draft product with the batch defaults", {
+    request: { params: idParam, ...fileBody },
+    responses: { 201: ok(AdminProduct, "Draft created"), 422: err("Not a supported image"), ...adminErr },
+  });
+
+  path("get", "/api/v1/admin/settings", "Get settings", { responses: { 200: ok(Settings), ...adminErr } });
+  path("patch", "/api/v1/admin/settings", "Update delivery fee / days sold items stay visible", { request: jsonBody(SettingsPatch), responses: { 200: ok(Settings), ...adminErr } });
+  path("post", "/api/v1/admin/settings/payment-qr", "Upload or replace the payment QR code", { request: fileBody, responses: { 200: ok(Settings), ...adminErr } });
+  path("delete", "/api/v1/admin/settings/payment-qr", "Remove the payment QR code", { responses: { 200: ok(Settings), ...adminErr } });
 
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: "3.1.0",

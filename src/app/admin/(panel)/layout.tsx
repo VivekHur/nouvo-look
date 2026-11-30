@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/server/auth/session";
 import { LogoutButton } from "@/components/admin/LogoutButton";
+import { AdminNav } from "@/components/admin/AdminNav";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -23,8 +24,11 @@ export default async function AdminPanelLayout({ children }: { children: React.R
             <LogoutButton />
           </div>
         </div>
+        <div className="mx-auto max-w-6xl px-2 sm:px-4">
+          <AdminNav />
+        </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
     </div>
   );
 }

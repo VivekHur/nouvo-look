@@ -130,12 +130,13 @@ model Batch {
 model Product {
   id               String         @id @default(cuid())
   slug             String         @unique
-  titleEn          String
+  titleEn          String         @default("")
   titleFr          String?
-  descriptionEn    String
+  descriptionEn    String         @default("")
   descriptionFr    String?
-  categoryId       String
-  category         Category       @relation(fields: [categoryId], references: [id])
+  // Optional while DRAFT (bulk-uploaded photos); required to publish
+  categoryId       String?
+  category         Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   batchId          String?
   batch            Batch?         @relation(fields: [batchId], references: [id], onDelete: SetNull)
   brand            String?
@@ -145,8 +146,8 @@ model Product {
   sizeNotes        String?
   // Centimetres, keys from the category's measurementFields
   measurements     Json           @default("{}")
-  condition        Condition
-  price            Int
+  condition        Condition?
+  price            Int            @default(0)
   discountType     DiscountType   @default(NONE)
   discountValue    Int?
   discountStartsAt DateTime?
@@ -242,7 +243,8 @@ model Order {
   source             OrderSource   @default(WEBSITE)
   paymentMethod      PaymentMethod
   customerName       String
-  phone              String
+  // Required for website orders; optional for offline sales
+  phone              String?
   email              String?
   addressText        String?
   lat                Float?

@@ -11,7 +11,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 
 ## Current status
 - [x] Phase 1: project setup, database (full schema), admin login, API docs skeleton, tests
-- [ ] Phase 2: products, photos, categories, batches, discounts, settings (admin)
+- [x] Phase 2: products, photos, categories, batches, discounts, settings (admin), sample data
 - [ ] Phase 3: customer browsing, filters, product page, language switcher
 - [ ] Phase 4: cart, checkout (QR / pay on delivery, map pin), reservation, customer accounts
 - [ ] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
@@ -25,7 +25,8 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - **jose** (JWT) + **argon2** (password hashing).
 - **Vitest** for tests.
 - Docker Compose project `thrift-site`: `web` (host port 3001), `db` (5434; 5433 was taken on the dev machine), `mailpit` (UI 8026, SMTP 1026). Ports are configurable in `.env`.
-- Approved for later phases (not installed yet): next-intl, sharp, nodemailer, leaflet + react-leaflet, yet-another-react-lightbox.
+- **sharp** for image processing.
+- Approved for later phases (not installed yet): next-intl, nodemailer, leaflet + react-leaflet, yet-another-react-lightbox.
 
 ## Running
 ```bash
@@ -41,6 +42,12 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
 - `src/app/api/v1/**`: REST route handlers. Keep them thin: validate with Zod (`parseJson`), call services, return JSON. Wrap each in `handler()` from `src/server/http/handler.ts` for consistent errors `{ error: { code, message, details? } }`.
 - `src/server/**`: business logic. Web pages (server components) may call services directly, but **all prices, discounts, fees and totals are computed server-side**.
 - `src/server/openapi/registry.ts`: **register every new endpoint here** (reusing its Zod schemas).
+- `src/server/services/*`: categories, products (CRUD + photos + `publishProblems`), inventory (status changes: publish/hide/release/sell, offline sales), batches (defaults + bulk photo → draft), settings, snapshot (order-item snapshot + photo copy).
+- `src/server/schemas/admin.ts`: Zod input schemas for the admin API.
+- `src/lib/*`: pure rules shared by server and UI: `pricing.ts` (discounts, totals), `sizes.ts`, `measurements.ts`, `dates.ts` (Mauritius UTC+4 day handling), `money.ts`. The UI uses them only for previews.
+- `src/server/storage/*`: the `StorageDriver` interface plus `LocalDiskStorage` (Docker volume at `UPLOADS_DIR`). Files are served by `src/app/media/[...key]/route.ts` with immutable caching (keys contain random ids).
+- `src/server/images.ts`: upload pipeline. JPEG/PNG/WebP(/AVIF) only, detected from content, max 15 MB. Auto-rotates, strips all metadata, and saves WebP large (1600px) + thumb (600px). The QR code is stored as lossless PNG (max 1000px).
+- Admin UI: server components read through services; client components (`src/components/admin/*`) change data through the API using `src/lib/admin-api.ts` (which refreshes the session automatically on a 401).
 - `src/proxy.ts`: Next 16 "proxy" (formerly middleware). It guards `/admin/*` (redirect to login, or silent refresh via `/admin/session/refresh`) and `/api/v1/admin/*` (401/403). Route handlers re-check with `requireAdmin()`.
 - Import `z` from `@/server/http/zod` in API schemas, so `.openapi()` is available.
 
@@ -53,6 +60,16 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
 - **Single admin**: created and synced by `prisma/seed.ts` from `ADMIN_*` env vars. The password is only (re)set on first creation or with `ADMIN_RESET_PASSWORD=true`.
 - **Admin UI is English-only**. Only the customer-facing site is bilingual. (Confirm with the owner if this should change.)
 - **Full schema defined in phase 1** (`prisma/schema.prisma`); features using each table come in later phases.
+  - Drafts can be incomplete (`categoryId`, `condition` nullable; title/description/price default empty or 0). `publishProblems()` lists what's needed before going on sale, and an AVAILABLE item must stay complete when edited.
+  - Product status changes are conditional updates (`updateMany where status = …`), so two simultaneous actions can't both succeed.
+  - Releasing the **only** item of an order is refused; the admin cancels the order instead.
+  - Offline sale: customerName + paymentMethod are required; final price defaults to today's price and can't exceed the listed price; the sale date can be in the past (stored as midday Mauritius time) but not in the future.
+  - Batch defaults only pre-fill new items; editing them later doesn't change existing items. Deleting a batch keeps its products.
+  - Category deletion is refused while it has (non-deleted) products; the admin can untick "Active" instead.
+  - Photo uploads: one file per request. `experimental.proxyClientMaxBodySize` is raised to 16 MB because the proxy buffers request bodies, with a 10 MB default.
+  - Discount dates are entered as calendar days in Mauritius time: start inclusive, end inclusive in the UI (stored exclusive, as 00:00 the next day).
+  - Percentage discount: 1–90%. Sale price must be lower than the price. An invalid or expired discount gives the normal price.
+  - iPhone HEIC photos usually can't be decoded by the prebuilt sharp, so the error message explains how to switch the iPhone to JPEG ("Most Compatible"). Safari usually converts to JPEG on upload anyway.
   - Sizes: `letterSizes LetterSize[]` / `euSizes Int[]`, holding 0–2 **adjacent** values each (e.g. S/M, 36/38).
   - Products are soft-deleted (`deletedAt`). `OrderItem` holds a full snapshot (details, copied photo key, prices) so sales history survives product edits and deletes.
   - Offline sales (Instagram, in person) are `Order` rows with `source=OFFLINE`, so they appear in the sales history.
@@ -61,3 +78,6 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
   - Checkout email is required (guests get a private order link by email).
 - **Tests** use a separate `thrift_test` database (created by `docker/db-init`). `tests/helpers.ts#resetDb` uses DELETE with FK checks paused, because TRUNCATE is very slow on Docker volumes.
 - In route handlers, **redirect with relative `Location` headers**: inside Docker, `req.url` is `0.0.0.0:3000`.
+- Route files (`route.ts`) must only export HTTP handlers; put helpers in services.
+- Seed: default categories are added when none exist. With `SEED_SAMPLE_DATA=true`, sample products with generated placeholder photos are added once, when there are no products (`prisma/sample-data.ts`, which uses the real services).
+- Docker creates an empty root-owned `.next/` on the host (the mount point for the `next_cache` volume). To run `next build` on the host, copy the project elsewhere first.

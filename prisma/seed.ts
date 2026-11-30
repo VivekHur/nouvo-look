@@ -2,13 +2,12 @@
  * Seed script. Safe to run on every start (it's idempotent).
  * - Ensures the single admin account exists (from ADMIN_* in .env).
  * - Ensures the settings row exists (delivery fee Rs 100, sold items visible 2 days).
- * Sample categories and products are added in phase 2.
+ * - Adds default categories when there are none.
+ * - With SEED_SAMPLE_DATA=true, adds sample products the first time (when there are no products).
  */
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { prisma } from "../src/server/db";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "../src/server/auth/password";
-
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+import { seedCategories, seedSampleProducts } from "./sample-data";
 
 async function seedAdmin() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -66,6 +65,8 @@ async function seedSettings() {
 async function main() {
   await seedAdmin();
   await seedSettings();
+  await seedCategories();
+  if (process.env.SEED_SAMPLE_DATA === "true") await seedSampleProducts();
 }
 
 main()

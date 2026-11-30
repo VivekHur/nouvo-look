@@ -1,0 +1,145 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { api, ApiClientError, errorMessage } from "@/lib/admin-api";
+import { Button, Card, ErrorBox, Field, inputCls } from "./ui";
+
+type Settings = { deliveryFee: number; soldVisibleDays: number; paymentQrUrl: string | null };
+
+export function SettingsForm({ settings }: { settings: Settings }) {
+  const router = useRouter();
+  const [fee, setFee] = useState(String(settings.deliveryFee));
+  const [days, setDays] = useState(String(settings.soldVisibleDays));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [saved, setSaved] = useState(false);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setProblems([]);
+    try {
+      await api("/api/v1/admin/settings", {
+        method: "PATCH",
+        body: { deliveryFee: Math.round(Number(fee)), soldVisibleDays: Math.round(Number(days)) },
+      });
+      setSaved(true);
+      router.refresh();
+    } catch (err) {
+      setError(errorMessage(err));
+      if (err instanceof ApiClientError) setProblems(err.problems.filter((x) => x !== errorMessage(err)));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card title="Shop settings">
+        <form onSubmit={save} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Delivery fee (Rs)"
+              hint="One flat fee per order. Changing it doesn't affect orders already placed."
+            >
+              <input
+                className={inputCls}
+                type="number"
+                min={0}
+                step={1}
+                required
+                value={fee}
+                onChange={(e) => {
+                  setFee(e.target.value);
+                  setSaved(false);
+                }}
+              />
+            </Field>
+            <Field
+              label="Days sold items stay visible"
+              hint="Sold items show a “Sold” badge in the shop for this many days, then disappear. 0 hides them straight away."
+            >
+              <input
+                className={inputCls}
+                type="number"
+                min={0}
+                max={365}
+                step={1}
+                required
+                value={days}
+                onChange={(e) => {
+                  setDays(e.target.value);
+                  setSaved(false);
+                }}
+              />
+            </Field>
+          </div>
+          <ErrorBox message={error} problems={problems} />
+          <div className="flex items-center gap-2">
+            <Button type="submit" disabled={busy}>
+              {busy ? "Saving…" : "Save settings"}
+            </Button>
+            {saved && !busy && <span className="text-sm text-emerald-700">Saved ✓</span>}
+          </div>
+        </form>
+      </Card>
+      <QrCard url={settings.paymentQrUrl} />
+    </div>
+  );
+}
+
+function QrCard({ url }: { url: string | null }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      router.refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="Payment QR code">
+      <p className="text-sm text-muted">Shown to customers who choose “Pay by QR” at checkout, together with the amount to pay.</p>
+      <div className="mt-4 flex flex-wrap items-start gap-4">
+        <div className="flex h-48 w-48 items-center justify-center overflow-hidden rounded-xl border border-line bg-white">
+          {url ? <img src={url} alt="Payment QR code" className="h-full w-full object-contain" /> : <span className="text-sm text-muted">No QR code yet</span>}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => input.current?.click()} disabled={busy}>
+            {busy ? "Working…" : url ? "Replace QR code" : "Upload QR code"}
+          </Button>
+          {url && (
+            <Button variant="danger" disabled={busy} onClick={() => confirm("Remove the QR code? “Pay by QR” won't work until you upload a new one.") && run(() => api("/api/v1/admin/settings/payment-qr", { method: "DELETE" }))}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) run(() => api("/api/v1/admin/settings/payment-qr", { file }));
+        }}
+      />
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </Card>
+  );
+}
