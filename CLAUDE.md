@@ -15,7 +15,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - [x] Phase 3: customer browsing, filters, product page, language switcher, public shop API
 - [x] Phase 4: cart, checkout (QR / pay on delivery, map pin), reservation, confirmation email, customer accounts
 - [x] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
-- [ ] Phase 6: order chat (polling), unread indicators
+- [x] Phase 6: order chat (polling), unread indicators, chat emails
 - [ ] Phase 7: polish, emails, policy pages, performance
 
 ## Stack
@@ -90,6 +90,14 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
   - The page lists the latest 300 sales; totals and the CSV cover all of them.
   - CSV: UTF-8 with BOM, CRLF, one row per item with the order fields repeated. Formula-like cells (`=`, `@`, or `+`/`-` followed by non-numbers) get a leading `'` to prevent CSV injection.
 - After a schema change in development, run `npx prisma generate` and restart `web`; the running dev server keeps the old Prisma client in memory.
+- **Order chat** (`src/server/services/chat.ts`, `src/components/ChatBox.tsx`):
+  - One conversation per WEBSITE order (offline sales have none), messages up to 2000 chars.
+  - Customer API: `/api/v1/orders/{number}/messages` (owner or `X-Order-Token`; rate limit 30 per 10 min per IP+order). Admin API: `/api/v1/admin/orders/{id}/messages`.
+  - `GET ?since=` polls for new messages; **a GET marks the conversation read for that side**, and so does writing. The server-rendered first view uses `peekMessages` (doesn't mark read). The ChatBox polls every 5 s while the page is visible.
+  - Unread is computed with raw SQL: messages from the other side newer than `adminLastReadAt` / `customerLastReadAt`. The admin nav badge = new orders + orders with unread messages, polled every 20 s via `/api/v1/admin/notifications`. The customer sees unread on the order page, in My orders and as a dot on the account icon.
+  - Emails (`src/server/email/chat-notification.ts`) go to the other side: the customer in their order language with a link to `#chat`, the admin in English. At most one per order per 15 min (`adminNotifiedAt` / `customerNotifiedAt`, claimed atomically), and none if the recipient read the chat in the last 60 s (they're on it).
+- **Order links**: the token is `HMAC-SHA256(JWT_SECRET, "order-link:" + orderId)` (`src/server/auth/order-link.ts`), so any email can include the link. Only its hash is stored. Changing JWT_SECRET invalidates existing order links.
+- `docs/Nouvo-Look-Progress-and-Testing.docx`: phase-by-phase summary, test checklists with checkboxes, and a check against the original brief. Regenerate with `docs/progress-doc-generator.js` (needs the `docx` npm package, not a project dependency). Update it at the end of each phase.
 - Admin UI: server components read through services; client components (`src/components/admin/*`) change data through the API using `src/lib/admin-api.ts` (which refreshes the session automatically on a 401).
 - `src/proxy.ts`: Next 16 "proxy" (formerly middleware). It guards `/admin/*` (redirect to login, or silent refresh via `/admin/session/refresh`) and `/api/v1/admin/*` (401/403). Route handlers re-check with `requireAdmin()`.
 - Import `z` from `@/server/http/zod` in API schemas, so `.openapi()` is available.

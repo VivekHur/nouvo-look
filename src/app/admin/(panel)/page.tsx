@@ -4,6 +4,7 @@ import { countProductsByStatus } from "@/server/services/products";
 import { getSettings } from "@/server/services/settings";
 import { formatRs } from "@/lib/money";
 import { countNewOrders, listAdminOrders } from "@/server/services/admin-orders";
+import { countOrdersWithUnreadForAdmin } from "@/server/services/chat";
 import { listSales, withDefaultPeriod } from "@/server/services/sales";
 import { muDateTime, OrderStatusBadge } from "@/components/admin/order-labels";
 import { LinkButton, Notice, PageHeader, STATUS_LABEL } from "@/components/admin/ui";
@@ -11,7 +12,7 @@ import { LinkButton, Notice, PageHeader, STATUS_LABEL } from "@/components/admin
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
-  const [counts, openOrders, settings, categoryCount, newOrders, recent, month] = await Promise.all([
+  const [counts, openOrders, settings, categoryCount, newOrders, recent, month, unreadChats] = await Promise.all([
     countProductsByStatus(),
     prisma.order.count({ where: { source: "WEBSITE", status: { in: ["PLACED", "PAID", "OUT_FOR_DELIVERY"] } } }),
     getSettings(),
@@ -19,6 +20,7 @@ export default async function AdminDashboard() {
     countNewOrders(),
     listAdminOrders({ status: "OPEN", page: 1 }),
     listSales(withDefaultPeriod({})),
+    countOrdersWithUnreadForAdmin(),
   ]);
 
   return (
@@ -47,6 +49,15 @@ export default async function AdminDashboard() {
           </Notice>
         )}
       </div>
+
+      {unreadChats > 0 && (
+        <div className="mt-4">
+          <Notice>
+            💬 {unreadChats} order{unreadChats === 1 ? " has" : "s have"} unread customer messages. Look for the blue badge in{" "}
+            <Link className="underline" href="/admin/orders?status=">Orders</Link>.
+          </Notice>
+        </div>
+      )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <Link href="/admin/orders?status=NEW" className={`rounded-2xl border p-4 hover:shadow-sm ${newOrders ? "border-rose-300 bg-rose-50" : "border-line bg-white"}`}>

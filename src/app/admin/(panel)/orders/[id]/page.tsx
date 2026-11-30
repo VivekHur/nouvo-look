@@ -8,6 +8,8 @@ import { Card } from "@/components/admin/ui";
 import { OrderMap } from "@/components/shop/OrderMap";
 import { OrderItemActions, OrderNotes, OrderStatusControl } from "@/components/admin/OrderControls";
 import { muDateTime, OrderStatusBadge, PAYMENT_LABEL } from "@/components/admin/order-labels";
+import { adminUnreadByOrder, peekMessages } from "@/server/services/chat";
+import { ChatBox } from "@/components/ChatBox";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
     throw e;
   });
   const links = contactLinks(o);
+  const [messages, unread] = await Promise.all([peekMessages(o.id), adminUnreadByOrder([o.id]).then((m) => m.get(o.id) ?? 0)]);
   const open = o.allowedStatuses.length > 0;
   const keptItems = o.items.filter((i) => i.state !== "RELEASED");
 
@@ -39,6 +42,33 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">
           {o.source === "WEBSITE" && <OrderStatusControl orderId={o.id} status={o.status} allowed={o.allowedStatuses} />}
+
+          {o.source === "WEBSITE" && (
+            <Card
+              title={
+                <span className="flex items-center gap-2">
+                  Chat with {o.customerName.split(" ")[0]}
+                  {unread > 0 && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-medium text-white">{unread} new</span>}
+                </span>
+              }
+            >
+              <ChatBox
+                url={`/api/v1/admin/orders/${o.id}/messages`}
+                me="ADMIN"
+                initial={messages}
+                labels={{
+                  empty: "No messages yet. Write to the customer to arrange the delivery.",
+                  placeholder: "Write a message…",
+                  send: "Send",
+                  sending: "Sending…",
+                  you: "You",
+                  other: o.customerName.split(" ")[0],
+                  error: "Couldn't send. Please try again.",
+                  hint: "Enter to send · Shift+Enter for a new line · The customer gets an email (at most every 15 min)",
+                }}
+              />
+            </Card>
+          )}
 
           <Card title={`Items (${keptItems.length})`}>
             <ul className="divide-y divide-line">

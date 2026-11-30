@@ -1,0 +1,538 @@
+// Generates docs/Nouvo-Look-Progress-and-Testing.docx (phases, test checklists, brief check).
+// Not part of the website. Run: cd /tmp && npm i docx && NODE_PATH=/tmp/node_modules node /home/nouvo-look/docs/progress-doc-generator.js /home/nouvo-look/docs/Nouvo-Look-Progress-and-Testing.docx
+
+const fs = require("fs");
+const {
+  Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, BorderStyle,
+  AlignmentType, HeadingLevel, LevelFormat, Footer, Header, PageNumber, CheckBox, PageBreak, VerticalAlign,
+  ExternalHyperlink,
+} = require("docx");
+
+const OUT = process.argv[2];
+const FONT = "Arial";
+const INK = "2B2326";
+const ROSE = "B0605B";
+const BLUSH = "F9ECEB";
+const LINE = "D9CFD1";
+
+// A4 portrait, 0.75" margins → 11906 - 2*1080 = 9746 DXA content width
+const W = 9746;
+
+const p = (text, opts = {}) =>
+  new Paragraph({ spacing: { after: 100 }, ...opts, children: [new TextRun({ text, font: FONT, size: 21, ...(opts.run || {}) })] });
+const runs = (parts, opts = {}) =>
+  new Paragraph({ spacing: { after: 100 }, ...opts, children: parts.map((x) => (typeof x === "string" ? new TextRun({ text: x, font: FONT, size: 21 }) : new TextRun({ font: FONT, size: 21, ...x }))) });
+const h1 = (text) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text })] });
+const h2 = (text) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text })] });
+const bullet = (text) =>
+  new Paragraph({ numbering: { reference: "bullets", level: 0 }, spacing: { after: 60 }, children: richText(text, 21) });
+const pageBreak = () => new Paragraph({ children: [new PageBreak()] });
+
+// "**bold** rest" → runs
+function richText(text, size) {
+  const out = [];
+  text.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
+    if (!part) return;
+    if (part.startsWith("**")) out.push(new TextRun({ text: part.slice(2, -2), bold: true, font: FONT, size }));
+    else out.push(new TextRun({ text: part, font: FONT, size }));
+  });
+  return out;
+}
+
+const border = { style: BorderStyle.SINGLE, size: 4, color: LINE };
+const borders = { top: border, bottom: border, left: border, right: border };
+const cellMargins = { top: 70, bottom: 70, left: 90, right: 90 };
+
+function cell(content, width, { header = false, fill, center = false } = {}) {
+  const children = Array.isArray(content)
+    ? content
+    : [new Paragraph({ alignment: center ? AlignmentType.CENTER : AlignmentType.LEFT, children: header ? [new TextRun({ text: content, bold: true, font: FONT, size: 18, color: "FFFFFF" })] : richText(content, 18) })];
+  return new TableCell({
+    borders,
+    width: { size: width, type: WidthType.DXA },
+    margins: cellMargins,
+    verticalAlign: VerticalAlign.TOP,
+    shading: header ? { fill: INK, type: ShadingType.CLEAR, color: "auto" } : fill ? { fill, type: ShadingType.CLEAR, color: "auto" } : undefined,
+    children,
+  });
+}
+
+const box = () =>
+  new Paragraph({ alignment: AlignmentType.CENTER, children: [new CheckBox({ checked: false, checkedState: { value: "2612", font: "MS Gothic" }, uncheckedState: { value: "2610", font: "MS Gothic" } })] });
+
+// Test checklist table: # | What to do | Expected result | Good | Not good | Comments
+const TEST_COLS = [420, 2600, 2580, 760, 760, 2626];
+function testTable(tests) {
+  const header = new TableRow({
+    tableHeader: true,
+    children: ["#", "What to do", "Expected result", "Good", "Not good", "Comments"].map((t, i) => cell(t, TEST_COLS[i], { header: true, center: i === 0 || i === 3 || i === 4 })),
+  });
+  const rows = tests.map(
+    ([todo, expected], i) =>
+      new TableRow({
+        cantSplit: true,
+        children: [
+          cell(String(i + 1), TEST_COLS[0], { center: true, fill: i % 2 ? undefined : "FCF8F8" }),
+          cell(todo, TEST_COLS[1], { fill: i % 2 ? undefined : "FCF8F8" }),
+          cell(expected, TEST_COLS[2], { fill: i % 2 ? undefined : "FCF8F8" }),
+          cell([box()], TEST_COLS[3], { fill: i % 2 ? undefined : "FCF8F8" }),
+          cell([box()], TEST_COLS[4], { fill: i % 2 ? undefined : "FCF8F8" }),
+          cell([new Paragraph({ children: [] })], TEST_COLS[5], { fill: i % 2 ? undefined : "FCF8F8" }),
+        ],
+      }),
+  );
+  const summary = new TableRow({
+    cantSplit: true,
+    children: [
+      new TableCell({
+        borders,
+        columnSpan: 3,
+        width: { size: TEST_COLS[0] + TEST_COLS[1] + TEST_COLS[2], type: WidthType.DXA },
+        margins: cellMargins,
+        shading: { fill: BLUSH, type: ShadingType.CLEAR, color: "auto" },
+        children: [new Paragraph({ children: [new TextRun({ text: "Overall: is this phase good?", bold: true, font: FONT, size: 19 })] })],
+      }),
+      cell([box()], TEST_COLS[3], { fill: BLUSH }),
+      cell([box()], TEST_COLS[4], { fill: BLUSH }),
+      cell([new Paragraph({ children: [] })], TEST_COLS[5], { fill: BLUSH }),
+    ],
+  });
+  const comments = new TableRow({
+    cantSplit: true,
+    height: { value: 1000, rule: "atLeast" },
+    children: [
+      new TableCell({
+        borders,
+        columnSpan: 6,
+        width: { size: W, type: WidthType.DXA },
+        margins: cellMargins,
+        children: [new Paragraph({ children: [new TextRun({ text: "Other comments on this phase", bold: true, font: FONT, size: 18, color: ROSE })] }), new Paragraph({ children: [] })],
+      }),
+    ],
+  });
+  return new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: TEST_COLS, rows: [header, ...rows, summary, comments] });
+}
+
+function simpleTable(cols, headers, rows, fills = []) {
+  return new Table({
+    width: { size: W, type: WidthType.DXA },
+    columnWidths: cols,
+    rows: [
+      new TableRow({ tableHeader: true, children: headers.map((h, i) => cell(h, cols[i], { header: true })) }),
+      ...rows.map((r, ri) => new TableRow({ cantSplit: true, children: r.map((c, i) => cell(c, cols[i], { fill: fills[ri]?.[i] ?? (ri % 2 ? undefined : "FCF8F8") })) })),
+    ],
+  });
+}
+
+function commentBox(label) {
+  return new Table({
+    width: { size: W, type: WidthType.DXA },
+    columnWidths: [W],
+    rows: [
+      new TableRow({
+        height: { value: 1100, rule: "atLeast" },
+        children: [
+          new TableCell({
+            borders,
+            width: { size: W, type: WidthType.DXA },
+            margins: cellMargins,
+            children: [new Paragraph({ children: [new TextRun({ text: label, bold: true, font: FONT, size: 18, color: ROSE })] }), new Paragraph({ children: [] })],
+          }),
+        ],
+      }),
+    ],
+  });
+}
+
+const space = () => new Paragraph({ spacing: { after: 80 }, children: [] });
+
+// ------------------------------------------------------------------ Content
+
+const phases = [
+  {
+    title: "Phase 1: Project setup, database, admin login",
+    status: "Done · commit 5ed45ba",
+    built: [
+      "**Docker setup** (project name “thrift-site”): the website on port 3001, PostgreSQL on port 5434 (5433 was already used by another project on this computer), and Mailpit, which catches every email in development, on port 8026. Everything starts with “docker compose up”.",
+      "**Git** from the start, with .gitattributes (LF line endings for Linux and Windows/WSL2). Secrets live in .env, which is never committed; .env.example shows what to fill in.",
+      "**Stack:** Next.js + TypeScript, PostgreSQL + Prisma, Tailwind CSS. The full database structure for all 7 phases was designed up front.",
+      "**One admin account**, created from the ADMIN_EMAIL / ADMIN_PASSWORD values in .env by the seed script.",
+      "**Secure login** that works for the website and a future mobile app (tokens). Login attempts are rate-limited, and admin pages and the admin API are protected.",
+      "**API documentation** page at /api/docs (OpenAPI).",
+      "**README** (how to run, how to back up the database and photos) and **CLAUDE.md** (stack, decisions, how to run).",
+    ],
+    tests: [
+      ["Open http://localhost:3001", "The site opens."],
+      ["Open http://localhost:3001/admin without logging in", "You are sent to the admin login page."],
+      ["Log in with a wrong password", "“Incorrect email or password” appears."],
+      ["Log in with the email and password from .env", "The admin dashboard opens."],
+      ["Refresh the page, or come back after 20 minutes", "You are still logged in."],
+      ["Click Log out, then open /admin again", "You are back on the login page."],
+      ["Open the admin login on your phone (same Wi-Fi, http://<computer IP>:3001/admin)", "The page fits the phone screen."],
+      ["Open http://localhost:3001/api/docs", "The API documentation opens."],
+      ["Open http://localhost:8026", "The Mailpit inbox opens."],
+      ["Change ADMIN_EMAIL in .env to your own email, then run “docker compose restart web”", "You can log in with the new email."],
+    ],
+  },
+  {
+    title: "Phase 2: Products, photos, categories, batches, discounts, settings",
+    status: "Done · commit 733b20f",
+    built: [
+      "**Categories:** names in English and French, display order, which measurements apply (e.g. tops: bust, length), active on/off. A category that still has products can't be deleted.",
+      "**Product screen** (create and edit on one screen): up to 12 photos (reorder, the first is the main one), title and description in English (French optional), category, letter size (one, or two neighbours such as S/M), EU size (e.g. 36/38), size notes, measurements in cm for that category, condition, brand, price.",
+      "**Discounts:** a sale price or a percentage (up to 90%), with optional start and end dates (Mauritius time). A live preview shows the price customers see today.",
+      "**Statuses:** draft, on sale, hidden, reserved, sold. An item can only go on sale when complete (the screen lists what's missing). **Mark as sold** for sales outside the website records an offline sale in the sales history. **Release** puts a reserved item back on sale. **Delete** removes it from the shop, and the sales history keeps its copy.",
+      "**Batches:** default category, sizes, price and discount that pre-fill each new item. **Bulk upload**: every photo becomes a draft item. A quick-edit list lets you set title, price and condition, then use **Put all ready drafts on sale**.",
+      "**Settings:** delivery fee (starts at Rs 100), days sold items stay visible (starts at 2), payment QR code.",
+      "**Photo processing:** converted to WebP, resized to max 1600 px plus a 600 px thumbnail, rotated upright, **all metadata removed (including GPS location)**. Only JPEG/PNG/WebP up to 15 MB.",
+      "**Sample data:** 7 categories, 13 sample products with placeholder photos, a sample batch with 3 drafts (turn off with SEED_SAMPLE_DATA=false).",
+    ],
+    tests: [
+      ["Categories: rename one, change its measurements, add a new one", "Changes are saved and the new category appears."],
+      ["Try to delete a category that has products", "It is refused, with a clear message."],
+      ["New product: add 2–3 photos, fill everything, pick sizes S then M, set a price with 15% off, click **Save & put on sale**", "Sizes show as S/M, the price preview is right, and the item is on sale."],
+      ["Edit it: reorder photos, delete one, change the price", "Changes are saved; the first photo is the main one."],
+      ["Click **Hide from shop**, then **Put back on sale**", "The status changes each time."],
+      ["Create a product without a photo and click **Save as draft**", "It's saved as a draft; the status panel lists what's missing."],
+      ["Click **Mark as sold…** on an item that's on sale; fill in name and payment, try a past date", "The item becomes Sold; it appears in Sales history (Phase 5)."],
+      ["Create a batch with defaults, bulk upload 3–5 real phone photos", "Each photo becomes a draft with the defaults filled in."],
+      ["In the batch, fill in title, price and condition per row, then **Put all ready drafts on sale**", "Complete drafts go on sale."],
+      ["Settings: change the delivery fee and the sold-visible days; upload your real QR code", "Values are saved and the QR code is shown."],
+      ["Upload a phone photo taken with location turned on", "The stored photo has no location data."],
+    ],
+  },
+  {
+    title: "Phase 3: Customer shop, filters, product page, languages",
+    status: "Done · commit 7f2cc37",
+    built: [
+      "**English and French:** the site picks the visitor's language automatically. The EN | FR switch keeps the same page and filters, and the choice is remembered. All menus and buttons are in both languages, and the product title and description fall back to English when no French is entered.",
+      "**Shop page:** clean grid with large photos and clear prices, category chips, **Filters** (letter size, EU size, price range, condition, on sale only), sort (newest, price low/high), search (titles in both languages, brand, category), and “Show more”.",
+      "**Badges:** Reserved and Sold (faded, can't be ordered), and −x% for discounts. Sold items disappear automatically after the days set in Settings.",
+      "**Product page:** swipeable photos, tap to zoom (pinch or double-tap), sizes, fit notes, measurements, condition (with a short explanation), price with the original crossed out, and an “All sales are final” notice.",
+      "Mobile-first design (soft colours, lots of white space), a translated “page not found” page, and search-engine information for products.",
+      "**Public API** for the future app: products, product details, categories (in English or French).",
+      "Admin: **View in shop** link on each product.",
+    ],
+    tests: [
+      ["Open http://localhost:3001 (try with the phone set to French)", "It opens in English, or /fr for a French phone."],
+      ["Tap **EN | FR** on a product page and on a filtered shop page", "Same page, same filters, other language. It's remembered next time."],
+      ["Tap category chips; open **Filters**, choose size M, a price range, “On sale only”, **Show results**", "Only matching items show; the count is right."],
+      ["Try each sort order", "Items reorder correctly (price uses the discounted price)."],
+      ["Search: “jeans”, a brand, a French word like “robe”", "Matching items show."],
+      ["Open a product: swipe photos, tap to zoom", "Gallery and zoom work on the phone."],
+      ["Check sizes, fit notes, measurements, condition, “All sales are final”", "All shown correctly."],
+      ["Check a discounted item", "−x% badge and crossed-out original price."],
+      ["Check a sold item; set “days sold items stay visible” to 0", "Shows “Sold”, then disappears when set to 0."],
+      ["Hide a product in the admin", "It disappears from the shop."],
+      ["Remove a product's French title, view it on /fr", "The English title is shown."],
+      ["Open an unknown address, e.g. /fr/xyz", "A translated “page not found” with a link back."],
+    ],
+  },
+  {
+    title: "Phase 4: Cart, checkout, reservation, emails, customer accounts",
+    status: "Done · commit a5227c6",
+    built: [
+      "**Cart:** add from the product page, with an item count on the bag icon. View, remove, subtotal, delivery fee and total. The cart is kept for guests (cookie) and for logged-in customers (account); the guest cart moves into the account on login or sign-up.",
+      "**If an item in a cart gets reserved or sold**, the cart shows a clear message, leaves it out of the total, and checkout is blocked for that item.",
+      "**Checkout:** name, phone, email, delivery address, **optional map pin** (OpenStreetMap: tap, drag, or “use my location”; must be in Mauritius), **Pay by QR** (only offered once a QR code is uploaded) or **Pay on delivery**. The delivery fee and “All sales are final” are shown before confirming.",
+      "**Placing the order:** the items switch to **Reserved** at once (if two people order the same piece at the same moment, only one gets it). All prices, discounts, fees and totals are computed on the server. If a price changed meanwhile, the customer is asked to confirm the new total. The order status is **Placed**, and **the current delivery fee is stored on the order**. A permanent copy of each item (details and photo) is saved for the sales history.",
+      "**Order page / confirmation:** thank-you message, status steps, your QR code with the exact amount (Pay by QR), items, totals and the map pin. Guests reach it through a **private link**.",
+      "**Confirmation email** in the customer's language, with the QR code, totals and the private link (caught by Mailpit in development).",
+      "**Customer accounts** (optional): sign up, log in, **My orders**. Guests can always order without an account.",
+    ],
+    tests: [
+      ["Upload your QR code in Settings first", "Pay by QR becomes available at checkout."],
+      ["Add 2 items to the cart; open the cart; remove one", "Count, subtotal, Rs 100 fee and total are right."],
+      ["Checkout: fill in details, **Add a pin on the map**, choose **Pay by QR**, confirm", "“Thank you” page with QR code, exact amount, items, map."],
+      ["Open Mailpit (http://localhost:8026)", "Confirmation email with QR code and “View your order” link."],
+      ["Order on the French site", "French page and French email."],
+      ["Second browser: put item X in the cart. First browser: order item X. Back in the second browser, open the cart", "“Someone else has just ordered this piece…”; checkout blocked for it; the product page shows Reserved."],
+      ["Admin: check the ordered items", "They show as Reserved, with the order number."],
+      ["Release one item of a 2-item order, then refresh the customer's order page", "Item marked “No longer part of this order”; total recalculated; fee unchanged."],
+      ["Change the delivery fee in Settings", "New carts use the new fee; existing orders keep theirs."],
+      ["Create an account, order while logged in", "The order appears under My orders."],
+      ["Add items as a guest, then log in", "The items move into the account cart."],
+    ],
+  },
+  {
+    title: "Phase 5: Admin orders dashboard and sales history",
+    status: "Done · commit a1699e7",
+    built: [
+      "**Orders list:** new (unopened) orders first with a “New” badge, plus a red count on the Orders tab. Status tabs (To handle, New, Placed, Paid, Out for delivery, Completed, Cancelled, All), and search by order number, name, phone or email.",
+      "**Order page:** customer name, phone (**Call** / **WhatsApp** links), email, delivery address, **map pin** with “Open in Google Maps”, payment method, dates, items with photos, totals, and **private notes**.",
+      "**Status changes:** Placed → Paid → Out for delivery → Completed, or Cancelled. **Completed** marks all items sold (Sold badge, then hidden after the set days). **Cancelled** puts all items back on sale. Completed and cancelled are final. Each item can also be marked sold or released on its own.",
+      "**Sales history:** every item sold (website and offline), from the permanent copy, so it never changes when products are edited or deleted. Filters: date range (with Today / This month / Last month / This year), category, batch, payment method. Totals: items sold, item sales, discounts, delivery fees, total. **CSV export** with all details (item, original price, discount, final price, fee, total, payment method, customer name/phone/email, address, map location, dates placed/paid/completed, photo link).",
+      "**Dashboard:** new orders, orders to handle, sales this month, latest orders.",
+    ],
+    tests: [
+      ["Place 2 orders on the shop (one Pay by QR with a pin, one Pay on delivery)", "Dashboard shows 2 new orders; red badge on Orders."],
+      ["Orders list: try the tabs and search (order number, name, phone)", "The right orders show."],
+      ["Open an order", "Customer details, Call/WhatsApp, address, map, Google Maps link, items, totals. The “New” badge goes away."],
+      ["Click **Mark paid** → **Mark out for delivery** → **Mark completed**", "The status updates; the customer's order page follows; the items show “Sold” in the shop."],
+      ["On another order click **Cancel order**", "Items are back on sale; the customer's page says cancelled."],
+      ["Type and save a private note", "The note is saved."],
+      ["Sales: try the date shortcuts and filters", "List and totals change accordingly."],
+      ["Click **Download CSV** and open it in Excel", "All columns present, accents display correctly."],
+      ["Mark a product sold from its page (offline sale)", "It appears in Sales history, not in Orders."],
+      ["Edit or delete a product that was sold; check Sales history", "The sale still shows the original title, photo and price."],
+    ],
+  },
+  {
+    title: "Phase 6: Order chat",
+    status: "Done",
+    built: [
+      "**Chat on every website order**, open from the moment the order is placed. Customers find it on their order page (private link or account), and you find it on the admin order page. Use it to arrange the delivery date and time.",
+      "**Updates every few seconds** (polling while the page is open, paused in the background). No reload needed, no real-time server.",
+      "**Unread indicators, admin side:** the red badge on the Orders tab (new orders + orders with unread messages, refreshed every 20 seconds), a blue “💬 x new” badge per order in the list, a note on the dashboard, and “x new” on the order's chat.",
+      "**Unread indicators, customer side:** “x new messages” on the order page, under My orders, and a dot on the account icon.",
+      "**Email notifications to both sides** (your choice). You get an email when a customer writes; the customer gets one, in their language, when you reply, with a “Read and reply” link to the chat. **At most one email per order every 15 minutes**, and none while the other person is on the chat right now.",
+      "Order links are now calculated from the order and the site's secret key, so any email can include the customer's private link. Changing JWT_SECRET in .env would break existing order links.",
+      "**Chat API** for the future mobile app, in the API documentation. Messages up to 2000 characters, with a rate limit against spam.",
+    ],
+    tests: [
+      ["Place an order; on the thank-you page scroll to **Chat with us**; send a message", "It appears in the chat."],
+      ["As admin, wait up to 20 seconds (or reload)", "Orders tab badge goes up; dashboard shows the unread note; the order shows “💬 1 new” in the list."],
+      ["Open the order in the admin", "The **Chat** card shows the message with “1 new”."],
+      ["Reply while the customer's order page is open (second browser or phone)", "The reply appears on the customer page within ~5 seconds, without reloading."],
+      ["Write as the customer while the admin order page is open", "It appears in the admin within ~5 seconds."],
+      ["Open Mailpit (http://localhost:8026)", "You got “New message from <name> (NL-…)” with a link to the order."],
+      ["Close the customer page, wait 1 minute, then reply as admin", "The customer gets “New message about your order…”; “Read and reply” opens the chat."],
+      ["Send 3 replies quickly", "Only one email to the customer (max one per 15 minutes)."],
+      ["Place an order on the French site and reply", "Chat and email are in French."],
+      ["Logged-in customer: you reply, the customer opens “My orders”", "“1 new message” on the order and a dot on the account icon; gone after opening the chat."],
+      ["Send a message with line breaks; try sending an empty message", "Line breaks are kept; an empty message can't be sent."],
+    ],
+  },
+];
+
+const planned = [
+  {
+    title: "Phase 7: Polish, emails, policy pages, performance",
+    status: "Next",
+    scope: [
+      "Privacy policy, Terms, Returns policy (all sales final) and Contact pages, in English and French, linked from the footer. The texts will be drafts for you to review.",
+      "Contact details (email, phone…) editable in Settings, shown on the Contact page.",
+      "Email polish (and any extra emails you confirm, see the questions at the end).",
+      "Performance check on a phone (image loading, caching), an accessibility check, and production setup notes (hosting, real email sending).",
+    ],
+  },
+];
+
+// Requirements check: [requirement, phase, status, note]
+const req = [
+  ["Working rules", null],
+  ["Only build what is described; ask when unclear", "All", "Done", "Questions asked at each step"],
+  ["Ask before adding any library or service", "All", "Done", "Approved list in the plan; extras explained (Prisma driver, tsx)"],
+  ["One phase at a time, wait for your OK", "All", "Done", ""],
+  ["Each phase: docker compose up, checklist, Git commit", "All", "Done", "Also pushed to GitHub (VivekHur/nouvo-look, public)"],
+  ["Keep CLAUDE.md updated", "All", "Done", ""],
+  ["Environment", null],
+  ["Docker / docker-compose, works on Linux and Windows (WSL2)", "1", "Done*", "*Tested on Linux only; please try once on Windows/WSL2"],
+  ["Project name “thrift-site”, non-default ports", "1", "Done", "Web 3001, database 5434 (5433 was taken), Mailpit 8026"],
+  ["Git from the start, .gitattributes LF, .env + .env.example", "1", "Done", ""],
+  ["Next.js + TypeScript, PostgreSQL, Prisma, Tailwind", "1", "Done", "Next.js 16 (current stable) instead of 15"],
+  ["Photos on a Docker volume behind an interface (cloud later)", "2", "Done", ""],
+  ["Currency Mauritian Rupee (Rs)", "2–5", "Done", "Whole rupees"],
+  ["Business rules", null],
+  ["Confirm cart → order “placed”, chat opens immediately", "4, 6", "Done", ""],
+  ["Statuses placed, paid, out for delivery, completed, cancelled; changed manually", "5", "Done", ""],
+  ["Placed → items reserved, can't be added elsewhere, no time limit", "4", "Done", ""],
+  ["Cancel / release → back on sale", "2, 5", "Done", ""],
+  ["Mark sold / complete → “Sold” badge for N days (default 2), then hidden", "2, 3, 5", "Done", ""],
+  ["Reserved/sold item in a cart → clear message, checkout blocked for it", "4", "Done", ""],
+  ["Permanent sales history with full snapshot", "4, 5", "Done", "Survives product edits and deletion"],
+  ["Sales history page: filters, totals, CSV", "5", "Done", ""],
+  ["Flat delivery fee in settings (Rs 100), stored per order, shown before confirming", "2, 4", "Done", ""],
+  ["Letter size and/or EU size, size notes, measurements by category", "2, 3", "Done", "Up to 2 neighbouring sizes (your choice)"],
+  ["Conditions: New with tags, Like new, Good, Fair", "2", "Done", ""],
+  ["All sales final, shown on product pages and checkout", "3, 4", "Done", "Also in cart and email"],
+  ["English and French with switcher", "3", "Done", ""],
+  ["All site text in both languages (menus, buttons, emails, policy pages)", "3, 4 / 7", "Partly", "Menus, buttons, emails done; policy pages: Phase 7"],
+  ["Product title/description: English required, French optional with fallback", "2, 3", "Done", ""],
+  ["Admin", null],
+  ["Secure admin login, single admin from .env/seed", "1", "Done", "Admin screens are English only (your choice)"],
+  ["Create product with photos and all fields on one screen", "2", "Done", ""],
+  ["Discount: sale price or %, optional dates, original crossed out", "2, 3", "Done", ""],
+  ["Edit any product incl. price anytime; mark sold, hidden, release", "2", "Done", ""],
+  ["Batches with defaults; adjust individually; bulk photo upload to drafts", "2", "Done", ""],
+  ["Manage categories", "2", "Done", ""],
+  ["Orders dashboard: new orders, payment, customer, address, map, status", "5", "Done", ""],
+  ["Settings: QR code, delivery fee, days sold items stay visible", "2", "Done", ""],
+  ["Customer side", null],
+  ["Easy browsing: clean grid, large photos, clear prices", "3", "Done", ""],
+  ["Filters: category, sizes, price range, condition, on sale; sort; search", "3", "Done", ""],
+  ["Product page: gallery with zoom, sizes, notes, measurements, condition, price, add to cart", "3, 4", "Done", ""],
+  ["One-of-a-kind items (quantity 1)", "2–4", "Done", ""],
+  ["Cart: view, remove, subtotal, fee, total; persists logged in or not", "4", "Done", ""],
+  ["Checkout: name, phone, email; address + optional Leaflet/OSM pin", "4", "Done", ""],
+  ["Pay by QR (QR + amount, confirmed manually) or Pay on delivery", "4, 5", "Done", ""],
+  ["Order confirmation page and email", "4", "Done", ""],
+  ["Customers and auth", null],
+  ["Guest checkout; email with private link to order page (status + chat)", "4, 6", "Done", ""],
+  ["Optional customer accounts with order history", "4", "Done", ""],
+  ["Auth works for website and future mobile app (tokens)", "1, 4", "Done", ""],
+  ["Chat", null],
+  ["Chat on order page for customer and admin", "6", "Done", ""],
+  ["Unread indicators both sides", "6", "Done", "Badges in admin menu, order list, order; customer order page, My orders, account icon"],
+  ["Email notification for new messages (nice-to-have)", "6", "Done", "Both sides, max 1 per order per 15 min (your choice)"],
+  ["Polling every few seconds", "6", "Done", "Every 5 s while the page is open"],
+  ["API", null],
+  ["REST API under /api/v1: products, cart, orders, chat, auth, settings", "1–6", "Done", ""],
+  ["Chat API", "6", "Done", ""],
+  ["OpenAPI documentation", "1–6", "Done", "/api/docs"],
+  ["Design and performance", null],
+  ["Mobile-first, feminine but modern, lots of white space", "3–5", "Done", "Final polish in Phase 7"],
+  ["Photos: WebP, max width, thumbnails, strip EXIF/GPS, limit size and type", "2", "Done", ""],
+  ["Fast loading", "3 / 7", "Partly", "Optimised photos, lazy loading; full check in Phase 7"],
+  ["Quality", null],
+  ["Validate all inputs; protect admin; prices computed on the server", "1–6", "Done", ""],
+  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–6", "Done", "161 tests"],
+  ["Mailpit in Docker", "1", "Done", ""],
+  ["Seed script with sample categories and products", "2", "Done", ""],
+  ["Privacy, terms, returns, contact pages in both languages", "7", "Phase 7", ""],
+  ["README: run locally, back up database and photos", "1", "Done", ""],
+];
+
+const questions = [
+  ["Order status emails", "Should customers get an email when you mark their order Paid, Out for delivery, Completed or Cancelled? The plan lists these for Phase 7, but your brief doesn't ask for them explicitly."],
+  ["New order alert for you", "Should you get an email when a new order arrives? It isn't in the brief; today you see new orders on the dashboard."],
+  ["Customer “forgot password”", "Not in the brief. Right now a customer who forgets their password can't reset it, though they can still order as a guest. I can add a reset-by-email link in Phase 7."],
+  ["Contact page details", "Which details should the Contact page show: email, phone, WhatsApp, Instagram/Facebook, address?"],
+  ["Policy texts", "I'll write draft privacy, terms and returns texts in both languages. Please review them, ideally against the Mauritius Data Protection Act 2017."],
+  ["Windows / WSL2", "Everything was built and tested on Linux. Please run it once on Windows with WSL2 (keep the project inside the WSL filesystem)."],
+  ["Hosting and real emails", "Still open: where the site will be hosted, and which email service will send real emails (Phase 7)."],
+];
+
+const decisions = [
+  ["Reserved items in the shop", "Shown with a “Reserved” badge, can't be ordered", "You"],
+  ["Releasing one item from an order", "Removed from the order, total recalculated, delivery fee unchanged", "You"],
+  ["Offline sales (Instagram, in person)", "“Mark as sold” form, recorded in sales history", "You"],
+  ["Sizes", "Up to 2 neighbouring sizes (e.g. S/M, 36/38)", "You"],
+  ["Money", "Whole rupees; percentage discounts rounded to the nearest rupee", "You"],
+  ["Checkout email", "Required (carries the private order link)", "You"],
+  ["Admin language", "English only", "You"],
+  ["GitHub repository", "Public: github.com/VivekHur/nouvo-look; this document is committed too", "You"],
+  ["Chat emails", "Both sides; at most one email per order every 15 minutes; none while the other person is on the chat", "You"],
+  ["Order links", "Calculated from the order and the secret key (so emails can include them); changing JWT_SECRET breaks old links", "Me (please confirm)"],
+  ["Releasing the last item of an order", "Refused: cancel the order instead", "Me (please confirm)"],
+  ["Offline sale price", "Can't be higher than the listed price", "Me (please confirm)"],
+  ["Cancelling an order with an item already marked sold", "Refused: complete the order instead", "Me (please confirm)"],
+  ["Order status changes", "Placed/Paid/Out for delivery can be changed back; Completed and Cancelled are final", "Me (please confirm)"],
+  ["Size filter", "Size M plus EU 38 shows pieces that are M or 38", "Me (please confirm)"],
+  ["Guest orders and later accounts", "Not linked automatically (would let anyone claim orders by email)", "Me (please confirm)"],
+  ["Size notes", "One free-text field (not translated)", "Me (please confirm)"],
+];
+
+// ------------------------------------------------------------------ Build
+
+const children = [];
+children.push(
+  new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 600, after: 120 }, children: [new TextRun({ text: "Nouvo Look", font: "Georgia", size: 64, color: INK })] }),
+  new Paragraph({ spacing: { after: 360 }, children: [new TextRun({ text: "Build progress and test checklist", font: FONT, size: 32, color: ROSE })] }),
+  runs([{ text: "Date: ", bold: true }, "30 November 2026"]),
+  runs([{ text: "Status: ", bold: true }, "Phases 1–6 done, Phase 7 next"]),
+  new Paragraph({
+    spacing: { after: 100 },
+    children: [
+      new TextRun({ text: "Code: ", bold: true, font: FONT, size: 21 }),
+      new ExternalHyperlink({ link: "https://github.com/VivekHur/nouvo-look", children: [new TextRun({ text: "github.com/VivekHur/nouvo-look", style: "Hyperlink", font: FONT, size: 21 })] }),
+    ],
+  }),
+  space(),
+  h2("How to use this document"),
+  bullet("For each phase: what was built, then a table of things to test."),
+  bullet("Tick **Good** or **Not good** for each test (click the box in Word), and write anything you notice in **Comments**."),
+  bullet("Each table ends with an **Overall** row for the phase as a whole."),
+  bullet("Section 8 checks your original brief line by line, so you can see that nothing is missing. Section 9 lists open questions, and Section 10 the decisions made along the way."),
+  bullet("Start the site with “docker compose up” in the project folder. Website: http://localhost:3001 · Admin: http://localhost:3001/admin · Emails (Mailpit): http://localhost:8026"),
+  space(),
+  h2("Summary"),
+  simpleTable(
+    [3800, 2600, 3346],
+    ["Phase", "Status", "Your sign-off"],
+    [
+      ...phases.map((ph) => [ph.title, ph.status, ""]),
+      ...planned.map((ph) => [ph.title, ph.status, ""]),
+    ],
+  ),
+  pageBreak(),
+);
+
+phases.forEach((ph, i) => {
+  children.push(h1(`${i + 1}. ${ph.title}`), runs([{ text: ph.status, italics: true, color: ROSE }]), h2("What was built"));
+  ph.built.forEach((b) => children.push(bullet(b)));
+  children.push(h2("What to test"), testTable(ph.tests), pageBreak());
+});
+
+planned.forEach((ph, i) => {
+  children.push(h1(`${phases.length + i + 1}. ${ph.title}`), runs([{ text: ph.status, italics: true, color: ROSE }]), h2("Planned scope"));
+  ph.scope.forEach((b) => children.push(bullet(b)));
+  children.push(p("The test checklist will be added to this document when the phase is built.", { run: { italics: true, color: "7A6D71" } }), space(), commentBox("Your comments or changes to this plan"));
+  children.push(i === planned.length - 1 ? pageBreak() : space());
+});
+
+// Requirements check
+children.push(
+  h1("8. Check against your original brief"),
+  p("Every point from your original prompt, with where it was built. Done = built and tested · Partly = part done, the rest in a later phase · Phase 6/7 = still to come."),
+);
+const REQ_COLS = [4300, 900, 1000, 3546];
+const reqRows = [];
+const reqFills = [];
+for (const [r, phase, status, note] of req) {
+  if (phase === null) {
+    reqRows.push([`**${r}**`, "", "", ""]);
+    reqFills.push([BLUSH, BLUSH, BLUSH, BLUSH]);
+  } else {
+    reqRows.push([r, phase, status, note]);
+    const color = status.startsWith("Done") ? "EAF6EF" : status === "Partly" ? "FFF6E5" : "EEF1F6";
+    reqFills.push([undefined, undefined, color, undefined]);
+  }
+}
+children.push(simpleTable(REQ_COLS, ["Requirement (from your brief)", "Phase", "Status", "Notes"], reqRows, reqFills));
+const done = req.filter((r) => r[1] !== null && r[2].startsWith("Done")).length;
+const total = req.filter((r) => r[1] !== null).length;
+children.push(
+  space(),
+  runs([{ text: "Result: ", bold: true }, `${done} of ${total} points done. The rest are the policy pages and the final performance check (Phase 7). Nothing from the brief is missing from the plan.`]),
+  pageBreak(),
+);
+
+children.push(h1("9. Open questions for you"), p("Points not covered by the brief, or that need your input. Write your answer in the right-hand column."));
+children.push(simpleTable([2200, 4500, 3046], ["Topic", "Question", "Your answer"], questions.map(([a, b]) => [a, b, ""])));
+children.push(space());
+
+children.push(h1("10. Decisions made along the way"), p("Choices made so far. “Me” means I chose a sensible default; tick or comment if you want it changed."));
+children.push(simpleTable([2700, 4146, 1300, 1600], ["Topic", "Decision", "Decided by", "OK / change?"], decisions.map(([a, b, c]) => [a, b, c, ""])));
+
+const doc = new Document({
+  creator: "Nouvo Look",
+  title: "Nouvo Look: build progress and test checklist",
+  styles: {
+    default: { document: { run: { font: FONT, size: 21, color: INK } } },
+    paragraphStyles: [
+      { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: "Georgia", size: 36, color: INK }, paragraph: { spacing: { before: 120, after: 120 }, keepNext: true, outlineLevel: 0 } },
+      { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, size: 24, bold: true, color: ROSE }, paragraph: { spacing: { before: 240, after: 100 }, keepNext: true, outlineLevel: 1 } },
+    ],
+  },
+  numbering: {
+    config: [{ reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 500, hanging: 260 } } } }] }],
+  },
+  sections: [
+    {
+      properties: { page: { margin: { top: 1080, bottom: 1080, left: 1080, right: 1080 } } },
+      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "Nouvo Look · build progress and test checklist", font: FONT, size: 16, color: "7A6D71" })] })] }) },
+      footers: {
+        default: new Footer({
+          children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: ["Page ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES], font: FONT, size: 16, color: "7A6D71" })] })],
+        }),
+      },
+      children,
+    },
+  ],
+});
+
+Packer.toBuffer(doc).then((buf) => {
+  fs.writeFileSync(OUT, buf);
+  console.log("written", OUT, buf.length, "bytes");
+});

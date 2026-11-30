@@ -35,3 +35,6 @@ export const registerLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_
 
 // Orders: 20 per hour per IP (generous for real customers, stops scripted abuse).
 export const orderLimiter = createRateLimiter({ limit: 20, windowMs: 60 * 60_000 });
+
+// Chat: 30 messages per 10 minutes per IP and order.
+export const chatLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });

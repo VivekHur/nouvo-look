@@ -2,7 +2,9 @@
 
 An online shop for pre-loved women's clothing in Mauritius, in English and French. Every item is one-of-a-kind. Customers browse and order; the owner manages stock, orders and payments in the admin.
 
-> **Status:** Phase 5 of 7 (admin orders dashboard and sales history with CSV export).
+> **Status:** Phase 6 of 7 (order chat between customers and the shop, with unread badges and email notifications).
+>
+> Progress and test checklist: [docs/Nouvo-Look-Progress-and-Testing.docx](docs/Nouvo-Look-Progress-and-Testing.docx)
 
 ## Requirements
 
@@ -39,7 +41,7 @@ Replace each value marked `CHANGEME`:
 | Variable | What it is |
 |---|---|
 | `POSTGRES_PASSWORD` | Database password. Use letters and digits only. |
-| `JWT_SECRET` | A long random string. Generate one with `openssl rand -base64 48` |
+| `JWT_SECRET` | A long random string. Generate one with `openssl rand -base64 48`. Don't change it once the shop is live: it also secures customers' private order links. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Your admin login (password at least 8 characters) |
 
 If a port is already in use on your machine, change `WEB_PORT`, `DB_PORT`, `MAILPIT_UI_PORT` or `MAILPIT_SMTP_PORT`.

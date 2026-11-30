@@ -87,6 +87,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{o.displayNumber}</span>
                     {o.isNew && <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-semibold uppercase text-white">New</span>}
+                    {o.unreadMessages > 0 && (
+                      <span className="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        💬 {o.unreadMessages} new
+                      </span>
+                    )}
                     <OrderStatusBadge status={o.status} />
                   </div>
                   <p className="truncate text-sm">

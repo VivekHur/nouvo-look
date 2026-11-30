@@ -12,7 +12,8 @@
     "switchTo": "English",
     "cart": "Panier",
     "cartCount": "Panier, {count, plural, one {# article} other {# articles}}",
-    "account": "Compte"
+    "account": "Compte",
+    "accountUnread": "Compte, nouveaux messages"
   },
   "home": {
     "heroTitle": "Déjà aimées, à vous maintenant",
@@ -185,8 +186,8 @@
     "deliveryTitle": "Livraison",
     "paymentTitle": "Paiement",
     "placedOn": "Passée le {date}",
-    "contactSoon": "Nous vous contacterons pour convenir de la date et de l'heure de livraison.",
-    "keepLink": "Gardez le lien de cette page pour suivre votre commande. Il figure aussi dans votre e-mail de confirmation.",
+    "contactSoon": "Nous vous contacterons dans la discussion ci-dessous pour convenir de la date et de l'heure de livraison.",
+    "keepLink": "Gardez le lien de cette page pour suivre votre commande et discuter avec nous. Il figure aussi dans votre e-mail de confirmation.",
     "openMap": "Ouvrir dans une carte"
   },
   "account": {
@@ -210,7 +211,8 @@
     "noOrders": "Vous n'avez encore rien commandé.",
     "itemCount": "{count, plural, one {# article} other {# articles}}",
     "why": "Un compte vous permet de retrouver toutes vos commandes. Vous pouvez aussi commander sans compte.",
-    "error": "Une erreur s'est produite. Veuillez réessayer."
+    "error": "Une erreur s'est produite. Veuillez réessayer.",
+    "unread": "{count, plural, one {# nouveau message} other {# nouveaux messages}}"
   },
   "email": {
     "orderSubject": "Votre commande Nouvo Look {number}",
@@ -224,9 +226,25 @@
     "payQr": "Scannez le code QR ci-dessous avec votre application bancaire et payez exactement {total}. Si possible, indiquez {number} comme référence. Nous confirmerons votre paiement et vous contacterons pour la livraison.",
     "payOnDelivery": "Vous paierez {total} en espèces à la livraison. Nous vous contacterons pour convenir de la date et de l'heure de livraison.",
     "viewOrder": "Voir votre commande",
-    "linkHint": "Ce lien privé vous permet de suivre votre commande. Merci de ne pas le partager.",
+    "linkHint": "Ce lien privé vous permet de suivre votre commande et de discuter avec nous. Merci de ne pas le partager.",
     "address": "Adresse de livraison",
     "finalSale": "Toutes les ventes sont définitives : ni retour ni échange.",
-    "footer": "Nouvo Look · Mode femme de seconde main, Maurice"
+    "footer": "Nouvo Look · Mode femme de seconde main, Maurice",
+    "chatSubject": "Nouveau message concernant votre commande {number}",
+    "chatIntro": "Vous avez un nouveau message de Nouvo Look concernant votre commande {number} :",
+    "chatReply": "Lire et répondre"
+  },
+  "chat": {
+    "title": "Discutez avec nous",
+    "intro": "Posez-nous vos questions ou convenez ici de la date et de l'heure de livraison. Nous répondons généralement dans la journée.",
+    "empty": "Aucun message pour l'instant. Dites bonjour !",
+    "placeholder": "Écrire un message…",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "you": "Vous",
+    "shop": "Nouvo Look",
+    "error": "Votre message n'a pas pu être envoyé. Veuillez réessayer.",
+    "newCount": "{count, plural, one {# nouveau message} other {# nouveaux messages}}",
+    "hint": "Entrée pour envoyer · Maj+Entrée pour aller à la ligne"
   }
 }

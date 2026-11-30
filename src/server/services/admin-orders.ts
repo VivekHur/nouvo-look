@@ -4,6 +4,7 @@ import { ApiError } from "@/server/http/errors";
 import { z } from "@/server/http/zod";
 import { mediaUrl } from "@/server/storage";
 import { formatOrderNumber } from "@/lib/money";
+import { adminUnreadByOrder } from "./chat";
 
 /**
  * Orders as the admin manages them.
@@ -76,11 +77,13 @@ export async function listAdminOrders(query: z.infer<typeof AdminOrderListQuery>
     }),
   ]);
 
+  const unread = await adminUnreadByOrder(rows.map((r) => r.id));
   return {
     total,
     page: query.page,
     pageSize: PAGE_SIZE,
     items: rows.map((o) => ({
+      unreadMessages: unread.get(o.id) ?? 0,
       id: o.id,
       number: o.number,
       displayNumber: formatOrderNumber(o.number),

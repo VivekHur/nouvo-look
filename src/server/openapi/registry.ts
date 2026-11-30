@@ -14,6 +14,7 @@ import {
 } from "@/server/schemas/admin";
 import { CartItemInput, CheckoutInput, RegisterBody } from "@/server/schemas/shop";
 import { OrderNotesInput, OrderStatusInput } from "@/server/services/admin-orders";
+import { MessageInput } from "@/server/services/chat";
 
 /**
  * OpenAPI document for /api/v1, generated from the same Zod schemas
@@ -439,6 +440,40 @@ export function buildOpenApiDocument() {
   path("get", "/api/v1/admin/sales/export", "CSV export (one row per item sold, full snapshot details)", {
     request: { query: salesQuery },
     responses: { 200: { description: "CSV file (UTF-8 with BOM)", content: { "text/csv": { schema: z.string() } } }, ...adminErr },
+  });
+
+  // ---------------------------------------------------------------- Order chat
+  const ChatMessageSchema = registry.register(
+    "ChatMessage",
+    z.object({ id: z.string(), sender: z.enum(["ADMIN", "CUSTOMER"]), body: z.string(), createdAt: z.string() }),
+  );
+  const sinceQuery = z.object({ since: z.string().optional().openapi({ description: "ISO date: only messages after it (for polling every few seconds)" }) });
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/orders/{number}/messages",
+    tags: ["Chat"],
+    summary: "Chat messages for an order (oldest first). Marks them read for the customer.",
+    request: { params: z.object({ number: z.number() }), headers: z.object({ "x-order-token": z.string().optional() }), query: sinceQuery },
+    responses: { 200: ok(z.object({ messages: z.array(ChatMessageSchema) })), 404: err("Not found (or no access)") },
+  });
+  registry.registerPath({
+    method: "post",
+    path: "/api/v1/orders/{number}/messages",
+    tags: ["Chat"],
+    summary: "Send a message to the shop (the shop is emailed, at most every 15 minutes)",
+    request: { params: z.object({ number: z.number() }), headers: z.object({ "x-order-token": z.string().optional() }), body: { content: { "application/json": { schema: MessageInput } } } },
+    responses: { 201: ok(ChatMessageSchema, "Sent"), 404: err("Not found (or no access)"), 422: err("Empty or too long (max 2000)"), 429: err("Too many messages") },
+  });
+  path("get", "/api/v1/admin/orders/{id}/messages", "Chat messages for an order (marks them read for the admin)", {
+    request: { params: idParam, query: sinceQuery },
+    responses: { 200: ok(z.object({ messages: z.array(ChatMessageSchema) })), ...adminErr },
+  });
+  path("post", "/api/v1/admin/orders/{id}/messages", "Reply to the customer (they are emailed, at most every 15 minutes)", {
+    request: { params: idParam, ...jsonBody(MessageInput) },
+    responses: { 201: ok(ChatMessageSchema, "Sent"), ...adminErr },
+  });
+  path("get", "/api/v1/admin/notifications", "Counts for the admin badge: new orders and orders with unread messages", {
+    responses: { 200: ok(z.object({ newOrders: z.number(), unreadChats: z.number() })), ...adminErr },
   });
 
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

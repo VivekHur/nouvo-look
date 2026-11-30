@@ -40,7 +40,12 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
             <li key={o.number}>
               <Link href={`/orders/${o.number}`} className="flex items-center justify-between gap-3 py-4 hover:bg-blush-50">
                 <div>
-                  <p className="text-sm font-medium">{o.displayNumber}</p>
+                  <p className="text-sm font-medium">
+                    {o.displayNumber}
+                    {o.unreadMessages > 0 && (
+                      <span className="ml-2 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white">{t("unread", { count: o.unreadMessages })}</span>
+                    )}
+                  </p>
                   <p className="text-xs text-muted">
                     {date(o.placedAt)} · {t("itemCount", { count: o.itemCount })}
                   </p>

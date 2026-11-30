@@ -1,8 +1,9 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import type { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { hashToken } from "@/server/auth/service";
+import { orderAccessToken } from "@/server/auth/order-link";
 import { ApiError } from "@/server/http/errors";
 import { mediaUrl, storage } from "@/server/storage";
 import { computeOrderTotals, computePrice } from "@/lib/pricing";
@@ -10,6 +11,7 @@ import { formatOrderNumber } from "@/lib/money";
 import type { CheckoutInput } from "@/server/schemas/shop";
 import { findCart, type CartOwner } from "./cart";
 import { copySnapshotPhoto, snapshotFields, snapshotInclude } from "./snapshot";
+import { customerUnreadByOrder } from "./chat";
 import type { ShopLocale } from "./shop";
 
 /**
@@ -31,7 +33,7 @@ export async function placeOrder(owner: CartOwner | null, input: z.infer<typeof 
   }
 
   const copiedPhotos: string[] = [];
-  const accessToken = randomBytes(32).toString("base64url");
+  let accessToken = "";
   try {
     const order = await prisma.$transaction(
       async (tx) => {
@@ -77,7 +79,6 @@ export async function placeOrder(owner: CartOwner | null, input: z.infer<typeof 
             status: "PLACED",
             userId,
             locale: input.locale,
-            accessTokenHash: hashToken(accessToken),
             paymentMethod: input.paymentMethod,
             customerName: input.customerName,
             phone: input.phone,
@@ -89,6 +90,10 @@ export async function placeOrder(owner: CartOwner | null, input: z.infer<typeof 
             items: { create: items },
           },
         });
+
+        // The private link token is derived from the order id; only its hash is stored.
+        accessToken = orderAccessToken(created.id);
+        await tx.order.update({ where: { id: created.id }, data: { accessTokenHash: hashToken(accessToken) } });
 
         // 4. The ordered items leave this customer's cart. In other carts they now show as reserved.
         await tx.cartItem.deleteMany({ where: { cartId: cart.id, productId: { in: input.productIds } } });
@@ -128,12 +133,21 @@ function tokenMatches(order: { accessTokenHash: string | null }, token: string |
  * An order as its customer sees it. Access: the logged-in owner, or anyone with the
  * private link's token. Anything else looks like "not found".
  */
-export async function getCustomerOrder(number: number, access: { userId?: string | null; token?: string | null }, locale: ShopLocale) {
+export type OrderAccess = { userId?: string | null; token?: string | null };
+
+/** The order (without items) if this customer may see it, else null. */
+export async function findAccessibleOrder(number: number, access: OrderAccess) {
   if (!Number.isInteger(number) || number < 1) return null;
-  const order = await prisma.order.findUnique({ where: { number }, include: orderInclude });
+  const order = await prisma.order.findUnique({ where: { number } });
   if (!order || order.source !== "WEBSITE") return null;
   const isOwner = !!access.userId && order.userId === access.userId;
-  if (!isOwner && !tokenMatches(order, access.token)) return null;
+  return isOwner || tokenMatches(order, access.token) ? order : null;
+}
+
+export async function getCustomerOrder(number: number, access: OrderAccess, locale: ShopLocale) {
+  const allowed = await findAccessibleOrder(number, access);
+  if (!allowed) return null;
+  const order = await prisma.order.findUniqueOrThrow({ where: { id: allowed.id }, include: orderInclude });
   const settings = await prisma.setting.findUnique({ where: { id: 1 } });
   return customerOrderDto(order, locale, settings?.paymentQrKey ?? null);
 }
@@ -183,7 +197,9 @@ export async function listCustomerOrders(userId: string) {
     orderBy: { placedAt: "desc" },
     include: { items: { where: { state: { not: "RELEASED" } }, select: { id: true } } },
   });
+  const unread = await customerUnreadByOrder(orders.map((o) => o.id));
   return orders.map((o) => ({
+    unreadMessages: unread.get(o.id) ?? 0,
     number: o.number,
     displayNumber: formatOrderNumber(o.number),
     status: o.status,
@@ -191,4 +207,11 @@ export async function listCustomerOrders(userId: string) {
     itemCount: o.items.length,
     placedAt: o.placedAt,
   }));
+}
+
+/** Total unread shop messages across a customer's orders (header dot). */
+export async function countCustomerUnread(userId: string) {
+  const orders = await prisma.order.findMany({ where: { userId, source: "WEBSITE" }, select: { id: true } });
+  const unread = await customerUnreadByOrder(orders.map((o) => o.id));
+  return [...unread.values()].reduce((a, b) => a + b, 0);
 }

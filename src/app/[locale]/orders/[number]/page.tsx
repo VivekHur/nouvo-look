@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { getSessionClaims } from "@/server/auth/session";
-import { getCustomerOrder } from "@/server/services/orders";
+import { findAccessibleOrder, getCustomerOrder } from "@/server/services/orders";
+import { customerUnreadByOrder, peekMessages } from "@/server/services/chat";
+import { ChatBox } from "@/components/ChatBox";
 import type { ShopLocale } from "@/server/services/shop";
 import { formatRs } from "@/lib/money";
 import { formatSizes } from "@/lib/sizes";
@@ -26,10 +28,18 @@ export default async function OrderPage({
   const { t: token, placed } = await searchParams;
   setRequestLocale(locale);
   const claims = await getSessionClaims();
-  const order = await getCustomerOrder(Number(number), { userId: claims?.sub, token }, locale);
-  if (!order) notFound();
+  const access = { userId: claims?.sub, token };
+  const [order, row] = await Promise.all([getCustomerOrder(Number(number), access, locale), findAccessibleOrder(Number(number), access)]);
+  if (!order || !row) notFound();
 
-  const [t, tc, tp] = await Promise.all([getTranslations("order"), getTranslations("cart"), getTranslations("product")]);
+  const [t, tc, tp, tchat, messages, unread] = await Promise.all([
+    getTranslations("order"),
+    getTranslations("cart"),
+    getTranslations("product"),
+    getTranslations("chat"),
+    peekMessages(row.id),
+    customerUnreadByOrder([row.id]).then((m) => m.get(row.id) ?? 0),
+  ]);
   const rs = (n: number) => formatRs(n, locale);
   const date = (d: Date) => d.toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Indian/Mauritius" });
   const stepIndex = STEPS.indexOf(order.status as (typeof STEPS)[number]);
@@ -83,6 +93,34 @@ export default async function OrderPage({
           {awaitingPayment && <p className="mt-3 text-sm text-muted">{t("contactSoon")}</p>}
         </section>
       )}
+
+      {/* Chat */}
+      <section id="chat" className="mt-6 scroll-mt-24 rounded-2xl border border-line p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl">{tchat("title")}</h2>
+          {unread > 0 && <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-medium text-white">{tchat("newCount", { count: unread })}</span>}
+        </div>
+        <p className="mt-1 text-sm text-muted">{tchat("intro")}</p>
+        <div className="mt-4">
+          <ChatBox
+            url={`/api/v1/orders/${order.number}/messages`}
+            headers={token ? { "x-order-token": token } : {}}
+            me="CUSTOMER"
+            initial={messages}
+            locale={locale}
+            labels={{
+              empty: tchat("empty"),
+              placeholder: tchat("placeholder"),
+              send: tchat("send"),
+              sending: tchat("sending"),
+              you: tchat("you"),
+              other: tchat("shop"),
+              error: tchat("error"),
+              hint: tchat("hint"),
+            }}
+          />
+        </div>
+      </section>
 
       {/* Items */}
       <section className="mt-6">

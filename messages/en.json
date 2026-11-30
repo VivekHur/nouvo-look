@@ -12,7 +12,8 @@
     "switchTo": "Français",
     "cart": "Cart",
     "cartCount": "Cart, {count, plural, one {# item} other {# items}}",
-    "account": "Account"
+    "account": "Account",
+    "accountUnread": "Account, new messages"
   },
   "home": {
     "heroTitle": "Pre-loved, newly yours",
@@ -185,8 +186,8 @@
     "deliveryTitle": "Delivery",
     "paymentTitle": "Payment",
     "placedOn": "Placed on {date}",
-    "contactSoon": "We'll contact you to arrange the delivery date and time.",
-    "keepLink": "Keep the link to this page to follow your order. It's also in your confirmation email.",
+    "contactSoon": "We'll get in touch in the chat below to arrange the delivery date and time.",
+    "keepLink": "Keep the link to this page to follow your order and chat with us. It's also in your confirmation email.",
     "openMap": "Open in maps"
   },
   "account": {
@@ -210,7 +211,8 @@
     "noOrders": "You haven't ordered anything yet.",
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "why": "With an account you can see all your orders in one place. You can also order without one.",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "unread": "{count, plural, one {# new message} other {# new messages}}"
   },
   "email": {
     "orderSubject": "Your Nouvo Look order {number}",
@@ -224,9 +226,25 @@
     "payQr": "Scan the QR code below with your banking app and pay exactly {total}. If you can, add {number} as the reference. We'll confirm your payment and contact you about delivery.",
     "payOnDelivery": "You'll pay {total} in cash when your order is delivered. We'll contact you to arrange the delivery date and time.",
     "viewOrder": "View your order",
-    "linkHint": "This private link lets you follow your order. Please don't share it.",
+    "linkHint": "This private link lets you follow your order and chat with us. Please don't share it.",
     "address": "Delivery address",
     "finalSale": "All sales are final: no returns or exchanges.",
-    "footer": "Nouvo Look · Pre-loved women's fashion, Mauritius"
+    "footer": "Nouvo Look · Pre-loved women's fashion, Mauritius",
+    "chatSubject": "New message about your order {number}",
+    "chatIntro": "You have a new message from Nouvo Look about your order {number}:",
+    "chatReply": "Read and reply"
+  },
+  "chat": {
+    "title": "Chat with us",
+    "intro": "Ask us anything or arrange your delivery date and time here. We usually reply within the day.",
+    "empty": "No messages yet. Say hello!",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "sending": "Sending…",
+    "you": "You",
+    "shop": "Nouvo Look",
+    "error": "Your message couldn't be sent. Please try again.",
+    "newCount": "{count, plural, one {# new message} other {# new messages}}",
+    "hint": "Enter to send · Shift+Enter for a new line"
   }
 }

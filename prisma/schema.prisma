@@ -262,8 +262,11 @@ model Order {
   adminNotes         String?
   // When the admin first opened the order (unopened website orders are "new")
   adminViewedAt      DateTime?
+  // Chat: when each side last read the conversation / was last emailed about it
   adminLastReadAt    DateTime?
   customerLastReadAt DateTime?
+  adminNotifiedAt    DateTime?
+  customerNotifiedAt DateTime?
   updatedAt          DateTime      @updatedAt
   items              OrderItem[]
   messages           ChatMessage[]
