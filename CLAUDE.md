@@ -8,6 +8,8 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - Build one phase at a time. **Don't start the next phase until the owner confirms the current one works.**
 - End of each phase: `docker compose up` works from a clean start, tests pass, give a short manual test checklist, update this file + README, commit, and push to GitHub (`VivekHur/nouvo-look`, public).
 - Secrets go only in `.env` (git-ignored). Keep `.env.example` in sync.
+- **Never add Claude as co-author**: no `Co-Authored-By` trailers or "Generated with Claude" lines in commits, PRs or files.
+- At the end of each phase, also update `docs/Nouvo-Look-Progress-and-Testing.docx` (what was built, tests, brief check).
 
 ## Current status
 - [x] Phase 1: project setup, database (full schema), admin login, API docs skeleton, tests
