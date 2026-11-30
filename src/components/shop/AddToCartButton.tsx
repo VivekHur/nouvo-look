@@ -9,6 +9,7 @@ export function AddToCartButton({ productId, initialInCart }: { productId: strin
   const router = useRouter();
   const [state, setState] = useState<"idle" | "adding" | "added" | "error">(initialInCart ? "added" : "idle");
   const [error, setError] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState(false);
 
   async function add() {
     setState("adding");
@@ -27,6 +28,7 @@ export function AddToCartButton({ productId, initialInCart }: { productId: strin
         return;
       }
       setState("added");
+      setJustAdded(true);
       router.refresh(); // updates the cart count in the header
     } catch {
       setError(t("addError"));
@@ -38,7 +40,7 @@ export function AddToCartButton({ productId, initialInCart }: { productId: strin
     return (
       <div className="space-y-2">
         <p className="flex items-center justify-center gap-2 rounded-full bg-blush-50 py-3.5 text-sm font-medium" role="status">
-          <span aria-hidden="true">✓</span> {initialInCart ? t("inCart") : t("addedToCart")}
+          <span aria-hidden="true">✓</span> {justAdded ? t("addedToCart") : t("inCart")}
         </p>
         <Link href="/cart" className="block w-full rounded-full bg-ink py-4 text-center text-sm font-medium text-white hover:bg-rose-700">
           {t("viewCart")}

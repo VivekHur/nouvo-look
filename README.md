@@ -2,7 +2,7 @@
 
 An online shop for pre-loved women's clothing in Mauritius, in English and French. Every item is one-of-a-kind. Customers browse and order; the owner manages stock, orders and payments in the admin.
 
-> **Status:** Phase 4 of 7 (cart, checkout with Pay by QR / Pay on delivery and map pin, reservations, confirmation emails, customer accounts).
+> **Status:** Phase 5 of 7 (admin orders dashboard and sales history with CSV export).
 
 ## Requirements
 

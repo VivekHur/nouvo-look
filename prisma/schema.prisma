@@ -260,6 +260,8 @@ model Order {
   completedAt        DateTime?
   cancelledAt        DateTime?
   adminNotes         String?
+  // When the admin first opened the order (unopened website orders are "new")
+  adminViewedAt      DateTime?
   adminLastReadAt    DateTime?
   customerLastReadAt DateTime?
   updatedAt          DateTime      @updatedAt
@@ -269,6 +271,7 @@ model Order {
   @@index([status])
   @@index([placedAt])
   @@index([userId])
+  @@index([source, adminViewedAt])
 }
 
 model OrderItem {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/server/auth/session";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { countNewOrders } from "@/server/services/admin-orders";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -11,6 +12,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   // The proxy already guards /admin; this re-checks against the database.
   const user = await getSessionUser();
   if (user?.role !== "ADMIN") redirect("/admin/login");
+  const newOrders = await countNewOrders();
 
   return (
     <div className="min-h-dvh bg-blush-50">
@@ -25,7 +27,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-2 sm:px-4">
-          <AdminNav />
+          <AdminNav newOrders={newOrders} />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>

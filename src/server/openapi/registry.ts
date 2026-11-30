@@ -13,6 +13,7 @@ import {
   SettingsPatch,
 } from "@/server/schemas/admin";
 import { CartItemInput, CheckoutInput, RegisterBody } from "@/server/schemas/shop";
+import { OrderNotesInput, OrderStatusInput } from "@/server/services/admin-orders";
 
 /**
  * OpenAPI document for /api/v1, generated from the same Zod schemas
@@ -410,6 +411,35 @@ export function buildOpenApiDocument() {
   path("patch", "/api/v1/admin/settings", "Update delivery fee / days sold items stay visible", { request: jsonBody(SettingsPatch), responses: { 200: ok(Settings), ...adminErr } });
   path("post", "/api/v1/admin/settings/payment-qr", "Upload or replace the payment QR code", { request: fileBody, responses: { 200: ok(Settings), ...adminErr } });
   path("delete", "/api/v1/admin/settings/payment-qr", "Remove the payment QR code", { responses: { 200: ok(Settings), ...adminErr } });
+
+  // ---------------------------------------------------------------- Admin orders & sales
+  path("get", "/api/v1/admin/orders", "Website orders (unopened first)", {
+    request: {
+      query: z.object({
+        status: z.enum(["PLACED", "PAID", "OUT_FOR_DELIVERY", "COMPLETED", "CANCELLED", "OPEN", "NEW"]).optional().openapi({ description: "OPEN = placed, paid or out for delivery; NEW = not opened yet" }),
+        q: z.string().optional().openapi({ description: "Order number (e.g. NL-000123), name, phone or email" }),
+        page: z.number().optional(),
+      }),
+    },
+  });
+  path("get", "/api/v1/admin/orders/{id}", "Order details (marks it as seen)", { request: { params: idParam }, responses: { 200: anyJson(), 404: err("Not found"), ...adminErr } });
+  path("patch", "/api/v1/admin/orders/{id}", "Save private notes", { request: { params: idParam, ...jsonBody(OrderNotesInput) } });
+  path("post", "/api/v1/admin/orders/{id}/status", "Change status. COMPLETED sells all reserved items; CANCELLED puts them back on sale. Completed and cancelled orders are final.", {
+    request: { params: idParam, ...jsonBody(OrderStatusInput) },
+    responses: { 200: anyJson(), 409: err("Not allowed from the current status"), ...adminErr },
+  });
+  const salesQuery = z.object({
+    from: z.string().optional().openapi({ description: "YYYY-MM-DD (Mauritius time). Default: first day of this month" }),
+    to: z.string().optional().openapi({ description: "YYYY-MM-DD, inclusive. Default: today" }),
+    categoryId: z.string().optional(),
+    batchId: z.string().optional(),
+    paymentMethod: z.enum(["QR", "ON_DELIVERY", "CASH", "OTHER"]).optional(),
+  });
+  path("get", "/api/v1/admin/sales", "Sales history with totals (items sold, revenue, discounts, delivery fees)", { request: { query: salesQuery } });
+  path("get", "/api/v1/admin/sales/export", "CSV export (one row per item sold, full snapshot details)", {
+    request: { query: salesQuery },
+    responses: { 200: { description: "CSV file (UTF-8 with BOM)", content: { "text/csv": { schema: z.string() } } }, ...adminErr },
+  });
 
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: "3.1.0",

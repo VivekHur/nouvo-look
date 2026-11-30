@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ApiClientError, errorMessage } from "@/lib/admin-api";
@@ -102,7 +103,9 @@ export function ProductActions(p: Props) {
             <p>
               Reserved in order{" "}
               {p.reservedBy ? (
-                <span className="font-medium">{formatOrderNumber(p.reservedBy.number)}</span>
+                <Link className="font-medium text-rose-700 underline" href={`/admin/orders/${p.reservedBy.id}`}>
+                  {formatOrderNumber(p.reservedBy.number)}
+                </Link>
               ) : (
                 "(unknown)"
               )}

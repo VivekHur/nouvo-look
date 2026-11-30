@@ -14,7 +14,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - [x] Phase 2: products, photos, categories, batches, discounts, settings (admin), sample data
 - [x] Phase 3: customer browsing, filters, product page, language switcher, public shop API
 - [x] Phase 4: cart, checkout (QR / pay on delivery, map pin), reservation, confirmation email, customer accounts
-- [ ] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
+- [x] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
 - [ ] Phase 6: order chat (polling), unread indicators
 - [ ] Phase 7: polish, emails, policy pages, performance
 
@@ -72,6 +72,24 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
 - **Session refresh** is shared: `src/app/session/refresh/route.ts`. The proxy sends browsers there when the access token expired but a refresh cookie exists, for admin pages and localized customer pages. A failed refresh sends admins to the login page; customers just continue as guests.
 - Phone validation: 7–15 digits, with spaces, dashes and a leading + allowed. The map pin must be inside Mauritius (lat −21…−10, lng 56…64, which covers Rodrigues and Agaléga); lat and lng are both given or both null.
 - Rate limits (in-memory, per IP): login 10 per 15 min per IP+email, register 10/h, orders 20/h.
+- **Admin orders** (`src/server/services/admin-orders.ts`, pages `/admin/orders`, `/admin/orders/[id]`):
+  - Website orders only; offline sales live in sales history.
+  - Unopened orders come first. `Order.adminViewedAt` is set when the admin opens an order (page or API GET); the nav badge counts unopened, non-cancelled orders.
+  - Status rules:
+    - PLACED, PAID and OUT_FOR_DELIVERY are "open", and the admin can move freely between them. Each move records its date the first time.
+    - COMPLETED: ACTIVE items become SOLD and products become SOLD with `soldAt` now. `paidAt` is filled in if missing (pay on delivery).
+    - CANCELLED: ACTIVE items become RELEASED and products go back to AVAILABLE. This is refused once any item is SOLD.
+    - COMPLETED and CANCELLED are final.
+    - Changes are conditional on the current status, so concurrent changes can't both apply.
+  - Item actions on the order page reuse the product endpoints: sell (reserved → sold) and release.
+  - Contact links: tel, WhatsApp (`wa.me/230…` for 7–8 digit local numbers), Google Maps and OSM links from the pin. These are plain links, not integrations.
+- **Sales history** (`src/server/services/sales.ts`, `/admin/sales`, CSV at `/api/v1/admin/sales/export`):
+  - Rows are OrderItems with state SOLD (website and offline), read from the snapshot.
+  - Filters: Mauritius-day range on `soldAt` (defaults to the current month), category/batch (snapshot ids, including deleted ones) and payment method.
+  - Totals: items, orders, original value, discounts, item revenue, delivery fees and total. An order's fee counts once, and only when all its sold items match the filter.
+  - The page lists the latest 300 sales; totals and the CSV cover all of them.
+  - CSV: UTF-8 with BOM, CRLF, one row per item with the order fields repeated. Formula-like cells (`=`, `@`, or `+`/`-` followed by non-numbers) get a leading `'` to prevent CSV injection.
+- After a schema change in development, run `npx prisma generate` and restart `web`; the running dev server keeps the old Prisma client in memory.
 - Admin UI: server components read through services; client components (`src/components/admin/*`) change data through the API using `src/lib/admin-api.ts` (which refreshes the session automatically on a 401).
 - `src/proxy.ts`: Next 16 "proxy" (formerly middleware). It guards `/admin/*` (redirect to login, or silent refresh via `/admin/session/refresh`) and `/api/v1/admin/*` (401/403). Route handlers re-check with `requireAdmin()`.
 - Import `z` from `@/server/http/zod` in API schemas, so `.openapi()` is available.
