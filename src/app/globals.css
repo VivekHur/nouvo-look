@@ -20,3 +20,59 @@ body {
   background: #ffffff;
   color: var(--color-ink);
 }
+
+/* ---- Small animations (cart, cards, mascot). Only when the visitor allows motion. ---- */
+.nl-mascot .nl-leg-l,
+.nl-mascot .nl-leg-r,
+.nl-mascot .nl-arm-l,
+.nl-mascot .nl-arm-r {
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+}
+.nl-mascot .nl-body,
+.nl-mascot .nl-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nl-mascot[data-mode="walk"] .nl-leg-l,
+  .nl-mascot[data-mode="walk"] .nl-arm-r { animation: nl-swing 0.45s ease-in-out infinite alternate; }
+  .nl-mascot[data-mode="walk"] .nl-leg-r,
+  .nl-mascot[data-mode="walk"] .nl-arm-l { animation: nl-swing 0.45s ease-in-out infinite alternate-reverse; }
+  .nl-mascot[data-mode="walk"] .nl-body { animation: nl-bob 0.225s ease-in-out infinite alternate; }
+  .nl-mascot[data-mode="idle"] .nl-body,
+  .nl-mascot[data-mode="look"] .nl-body { animation: nl-breathe 2.6s ease-in-out infinite; }
+  .nl-mascot[data-mode="wave"] .nl-arm-r { animation: nl-wave 0.35s ease-in-out 4 alternate; }
+  .nl-mascot[data-mode="happy"] .nl-arm-l { animation: nl-cheer-l 0.3s ease-in-out 5 alternate; }
+  .nl-mascot[data-mode="happy"] .nl-arm-r { animation: nl-cheer-r 0.3s ease-in-out 5 alternate; }
+  .nl-mascot .nl-eyes { animation: nl-blink 4.8s infinite; }
+  .nl-hop { animation: nl-hop 0.45s cubic-bezier(0.3, 0.7, 0.4, 1); }
+  .nl-heart { animation: nl-heart 1.4s ease-out forwards; }
+  .nl-bubble { animation: nl-bubble 2.6s ease forwards; }
+  .nl-pop { animation: nl-pop 0.35s ease-out; }
+  .nl-float-in { animation: nl-float-in 0.3s ease-out; }
+  .nl-fade-up { animation: nl-fade-up 0.5s ease-out both; }
+}
+
+@keyframes nl-swing { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes nl-bob { from { transform: translateY(0); } to { transform: translateY(-0.8px); } }
+@keyframes nl-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.015); } }
+@keyframes nl-wave { from { transform: rotate(-120deg); } to { transform: rotate(-165deg); } }
+@keyframes nl-cheer-l { from { transform: rotate(130deg); } to { transform: rotate(160deg); } }
+@keyframes nl-cheer-r { from { transform: rotate(-130deg); } to { transform: rotate(-160deg); } }
+@keyframes nl-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes nl-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } }
+@keyframes nl-heart {
+  from { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
+  20% { opacity: 1; }
+  to { transform: translate(-50%, -16px) scale(1.15); opacity: 0; }
+}
+@keyframes nl-bubble {
+  from { opacity: 0; transform: translateY(-4px) scale(0.9); }
+  8%, 88% { opacity: 1; transform: none; }
+  to { opacity: 0; }
+}
+@keyframes nl-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes nl-float-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes nl-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

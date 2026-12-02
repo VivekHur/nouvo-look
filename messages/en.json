@@ -298,5 +298,25 @@
   },
   "legal": {
     "updated": "Last updated: {date}"
+  },
+  "cartDrawer": {
+    "close": "Close cart",
+    "hide": "Hide cart",
+    "show": "Show cart, {count, plural, one {# item} other {# items}}",
+    "loading": "Loading your cart…",
+    "viewCart": "View cart",
+    "quickAdd": "Add {title} to cart",
+    "inCart": "{title} is in your cart. Show cart",
+    "addError": "Couldn't add this piece. Please try again."
+  },
+  "mascot": {
+    "label": "Mimi, our little shopper. Say hi!",
+    "line1": "Hi! I'm Mimi ♡",
+    "line2": "Ooh, that one's cute!",
+    "line3": "Have you seen the sale pieces?",
+    "line4": "Every piece is one of a kind!",
+    "line5": "Take your time, I'll wait ♡",
+    "line6": "That colour would suit you!",
+    "added": "Great find! ♡"
   }
 }

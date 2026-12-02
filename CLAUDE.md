@@ -19,6 +19,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - [x] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
 - [x] Phase 6: order chat (polling), unread indicators, chat emails
 - [x] Phase 7: policy and contact pages, status / new-order / password-reset emails, production setup, performance and accessibility
+- [x] Polish round: filters kept on "Back to shop", cart drawer, quick add on cards, real sample photos, mascot (backup of the previous state: branch `backup/pre-flair`)
 
 ## Stack
 - **Next.js 16** (App Router, Turbopack) + **TypeScript** + **Tailwind CSS v4**. A single app serves both the web UI and the REST API.
@@ -155,7 +156,20 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
 - Inactive categories are hidden from the shop's category chips, but their products stay visible. Chips only show categories that currently have visible items.
 - Product text: French title/description fall back to English when empty. Size notes are a single free-text field, shown as typed.
 - Images on customer pages are plain `<img>` with `srcset` (600px thumb / 1600px large), already optimized on upload, so next/image isn't used.
-- The "Add to cart" button is shown disabled until phase 4.
+- **Back to shop keeps filters**: product cards link to `/product/{slug}?from=<shop query>`. The product page rebuilds the back link with `shopBackSearch()` (`src/server/services/shop.ts`), which re-parses it through `ShopQuery`, so only valid filters survive and it can't become an outside link. The product page's canonical URL leaves `from` out.
+- **Cart drawer** (`src/components/shop/cart/`):
+  - `CartDrawerProvider` wraps the customer layout. The layout passes the server-computed cart `count`, and `router.refresh()` keeps it current; there's no other client cart store.
+  - Context: `open/close/toggle/add/remove`. `add()` POSTs `/api/v1/cart/items`, opens the drawer and fires the `nl:cart-added` window event.
+  - On `lg+` the page wrapper gets `lg:mr-[360px]` (pushes content left), and open/closed is remembered in localStorage (`nl_cart_drawer`). Below `lg` the drawer is an overlay with a backdrop.
+  - The drawer and the floating bag button are hidden on /cart and /checkout. The header cart icon is still a real `/cart` link (works without JS).
+- **Quick add** (`QuickAddButton`): rendered beside the card's `<Link>`, never inside it, and only for AVAILABLE items. The shop page passes `inCart` from one cartItem query. `AddToCartButton` (product page) uses the same `add()`.
+- **Mascot** (`src/components/shop/Mascot.tsx`): "Mimi", an inline SVG + CSS (no library) in the header's free space beside the logo.
+  - A requestAnimationFrame loop handles walking and idling. Her pupils follow the pointer; she hops toward clicks, waves with a random `mascot.line*` bubble when clicked, and cheers on `nl:cart-added`.
+  - Keyframes are in `globals.css` under `prefers-reduced-motion: no-preference`. With reduced motion the loop doesn't run.
+  - On phones she's smaller (26px wide), and the header icon buttons are 36px wide there to make room.
 - Vitest: `server.deps.inline: ["next-intl"]` is needed (its ESM build imports `next/server` without an extension).
-- Seed: default categories are added when none exist. With `SEED_SAMPLE_DATA=true`, sample products with generated placeholder photos are added once, when there are no products (`prisma/sample-data.ts`, which uses the real services).
+- Seed: default categories are added when none exist. With `SEED_SAMPLE_DATA=true` (demo sites only), `prisma/sample-data.ts` uses the real services:
+  - On an empty shop it adds 13 sample products with free Unsplash photos (`prisma/sample-photos/`, credits in `CREDITS.md`) plus a sample batch with placeholder drafts.
+  - If the shop still holds the old placeholder samples (matched by `LEGACY_SAMPLE_TITLES`), it soft-deletes them and adds the photo samples once. This is how the Render demo upgrades.
+  - A shop with any other products is never touched.
 - Docker creates an empty root-owned `.next/` on the host (the mount point for the `next_cache` volume). To run `next build` on the host, copy the project elsewhere first.

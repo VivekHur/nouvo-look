@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getShopProduct, type ShopLocale } from "@/server/services/shop";
+import { getShopProduct, shopBackSearch, type ShopLocale } from "@/server/services/shop";
 import { formatSizes } from "@/lib/sizes";
 import { Price } from "@/components/shop/Price";
 import { StatusBadges } from "@/components/shop/Badges";
@@ -14,7 +14,10 @@ import { prisma } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
-type Params = { params: Promise<{ locale: ShopLocale; slug: string }> };
+type Params = {
+  params: Promise<{ locale: ShopLocale; slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -24,13 +27,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: p.title,
     description,
-    alternates: { languages: { en: `/en/product/${p.slug}`, fr: `/fr/product/${p.slug}` } },
+    alternates: { canonical: `/${locale}/product/${p.slug}`, languages: { en: `/en/product/${p.slug}`, fr: `/fr/product/${p.slug}` } },
     openGraph: { title: p.title, description, images: p.images[0] ? [{ url: p.images[0].url, width: p.images[0].width, height: p.images[0].height }] : [] },
   };
 }
 
-export default async function ProductPage({ params }: Params) {
+export default async function ProductPage({ params, searchParams }: Params) {
   const { locale, slug } = await params;
+  // "Back to shop" returns to the filtered list the visitor came from.
+  const backHref = `/${shopBackSearch((await searchParams).from)}`;
   setRequestLocale(locale);
   const p = await getShopProduct(slug, locale);
   if (!p) notFound();
@@ -63,7 +68,7 @@ export default async function ProductPage({ params }: Params) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <Link href="/" className="text-sm text-muted hover:text-ink">
+      <Link href={backHref} className="text-sm text-muted hover:text-ink">
         ← {t("back")}
       </Link>
 

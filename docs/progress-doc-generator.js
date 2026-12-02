@@ -332,6 +332,31 @@ const phases = [
       ["Optional: follow README “Going live” on a test server", "The site runs in production mode with real emails."],
     ],
   },
+  {
+    title: "Polish round: filters, cart drawer, quick add, real photos, mascot",
+    status: "Done",
+    built: [
+      "**Filters are kept** when you open a product and click “Back to shop” (the browser Back button already kept them).",
+      "**Cart drawer:** the bag icon opens a cart panel on the right with photos, prices, totals, Remove, View cart and Checkout. On a computer it pushes the shop to the left and can be collapsed with the tab on its edge; it remembers whether you left it open. On a phone it slides over the page (tap outside or press Esc to close). While it's closed, a floating bag button shows how many items are in the cart.",
+      "**Add to cart from the shop grid:** a round bag button on each available photo adds the piece without leaving the shop. It turns into a ✓ when the piece is in the cart. Reserved and sold pieces have no button.",
+      "**Real sample photos:** the 13 demo products now use free Unsplash photos (credits in prisma/sample-photos/CREDITS.md). On the Render demo, the old placeholder products are replaced automatically on the next start.",
+      "**Mimi, the shop mascot:** a little girl with bangs who walks next to the logo, follows the mouse with her eyes, hops when you click, waves and says something cute (EN/FR) when you click her, and cheers with a heart when something is added to the cart. With “reduce motion” turned on, she stands still.",
+      "Small touches: cards fade in and lift slightly on hover; the cart count pops when it changes.",
+      "A backup of the site before these changes is on the GitHub branch backup/pre-flair.",
+    ],
+    tests: [
+      ["In the shop, choose a category and a size, open a product, click “← Back to shop”", "You're back on the same filtered list."],
+      ["Click the bag button on a product photo", "The cart panel opens with the piece, the cart count goes up, Mimi cheers and the photo shows ✓."],
+      ["In the panel, click Remove", "The piece disappears, the count goes down and the photo shows the bag button again."],
+      ["Computer: collapse the panel with the tab on its edge, then reload", "It stays closed; the floating bag button on the right reopens it."],
+      ["Phone: add a piece, then tap outside the panel", "The panel slides over the page and closes; the floating bag button shows the count."],
+      ["Open a product page and click Add to cart", "The cart panel opens too."],
+      ["Click Mimi a few times, in English and French", "She waves and says a different line each time, in the right language."],
+      ["Move the mouse around and click somewhere on the page", "Her eyes follow the mouse; she turns and hops toward the click."],
+      ["Turn on “Reduce motion” in your phone or computer settings", "Mimi stands still; the site works the same."],
+      ["Open the Render demo after it redeploys", "The shop shows the new photo products instead of the old coloured placeholders."],
+    ],
+  },
 ];
 
 const planned = [];
@@ -404,7 +429,7 @@ const req = [
   ["Fast loading", "3, 7", "Done", "Lighthouse mobile: 89–97; accessibility 100"],
   ["Quality", null],
   ["Validate all inputs; protect admin; prices computed on the server", "1–6", "Done", ""],
-  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–7", "Done", "169 tests"],
+  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–7", "Done", "176 tests"],
   ["Mailpit in Docker", "1", "Done", ""],
   ["Seed script with sample categories and products", "2", "Done", ""],
   ["Privacy, terms, returns, contact pages in both languages", "7", "Done", "Policy texts are drafts: please review"],
@@ -450,7 +475,7 @@ children.push(
   new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 600, after: 120 }, children: [new TextRun({ text: "Nouvo Look", font: "Georgia", size: 64, color: INK })] }),
   new Paragraph({ spacing: { after: 360 }, children: [new TextRun({ text: "Build progress and test checklist", font: FONT, size: 32, color: ROSE })] }),
   runs([{ text: "Date: ", bold: true }, "30 November 2026"]),
-  runs([{ text: "Status: ", bold: true }, "All 7 phases done. Ready for your testing and for going live."]),
+  runs([{ text: "Status: ", bold: true }, "All 7 phases done, plus a polish round (cart drawer, quick add, real sample photos, mascot). Ready for your testing and for going live."]),
   new Paragraph({
     spacing: { after: 100 },
     children: [

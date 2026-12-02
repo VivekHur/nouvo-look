@@ -32,7 +32,7 @@ On every start, the app automatically:
 3. runs the seed script. It's safe to run repeatedly. It creates:
    - the admin account and default settings (delivery fee Rs 100, sold items visible for 2 days)
    - default categories (Dresses, Tops, Skirts, Jeans, Trousers, Jackets, Accessories) if there are none
-   - with `SEED_SAMPLE_DATA=true`: 13 sample products with placeholder photos, and a sample batch with 3 drafts. These are added only when the shop has no products. Set it to `false` for real use.
+   - with `SEED_SAMPLE_DATA=true`: 13 sample products with real photos (free Unsplash photos in `prisma/sample-photos/`, credits in `CREDITS.md`), and a sample batch with 3 drafts. These are added only when the shop has no products, or still has the older placeholder samples, which are then replaced. Set it to `false` for real use.
 
 ### Editing `.env`
 
@@ -130,7 +130,7 @@ To update after pulling new code, run the same `up -d --build` command. Migratio
 How the demo is set up:
 - **Photos are stored in the database** (`STORAGE_DRIVER=database`), because free Render services have no persistent disk.
 - **Emails are off.** To switch them on, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` from an email provider (e.g. Brevo) under the service's **Environment** tab.
-- **Sample products** are added on the first start (`SEED_SAMPLE_DATA=true`).
+- **Sample products** are added on the first start (`SEED_SAMPLE_DATA=true`). A demo that still has the older placeholder samples gets them replaced by the photo samples on its next start.
 
 Free-tier limits:
 - The site **sleeps after 15 minutes** without visitors and takes about a minute to wake up.

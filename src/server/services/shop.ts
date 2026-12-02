@@ -4,6 +4,7 @@ import { z } from "@/server/http/zod";
 import { mediaUrl } from "@/server/storage";
 import { computePrice, type PriceResult } from "@/lib/pricing";
 import { EU_SIZES, LETTER_SIZES } from "@/lib/sizes";
+import { shopSearch } from "@/lib/shop-url";
 import { getSettings } from "./settings";
 
 /**
@@ -48,6 +49,17 @@ export type ShopFilters = z.infer<typeof ShopQuery>;
 export function parseShopQuery(params: Record<string, string | string[] | undefined>): ShopFilters {
   const flat = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   return ShopQuery.parse(flat);
+}
+
+/**
+ * The shop query a product page should go "back" to, from its `?from=` value.
+ * Re-parsed and rebuilt, so only valid shop filters survive (never a foreign URL).
+ */
+export function shopBackSearch(from: string | string[] | undefined): string {
+  const raw = Array.isArray(from) ? from[0] : from;
+  if (!raw) return "";
+  const params = new URLSearchParams(raw.startsWith("?") ? raw.slice(1) : raw);
+  return shopSearch(parseShopQuery(Object.fromEntries(params)));
 }
 
 /** Number of active filters (for the "Filters (3)" button). */

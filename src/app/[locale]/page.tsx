@@ -4,6 +4,9 @@ import { countActiveFilters, listShopCategories, listShopProductsCumulative, par
 import { shopSearch } from "@/lib/shop-url";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { FilterBar } from "@/components/shop/FilterBar";
+import { getSessionCartOwner } from "@/server/auth/session";
+import { findCart } from "@/server/services/cart";
+import { prisma } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +26,11 @@ export default async function ShopPage({
     listShopCategories(locale),
     listShopProductsCumulative(filters, locale),
   ]);
+  const cart = await findCart(await getSessionCartOwner());
+  const inCart = new Set(
+    cart ? (await prisma.cartItem.findMany({ where: { cartId: cart.id }, select: { productId: true } })).map((c) => c.productId) : [],
+  );
+  const from = shopSearch(filters);
   const activeCount = countActiveFilters(filters);
   const isLanding = !filters.q && !filters.category && activeCount === 0 && filters.page === 1;
   const base = { ...filters, page: undefined };
@@ -84,8 +92,8 @@ export default async function ShopPage({
         <>
           <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
             {result.items.map((item, i) => (
-              <li key={item.id}>
-                <ProductCard item={item} locale={locale} priority={i < 4} />
+              <li key={item.id} className={i < 4 ? undefined : "nl-fade-up"} style={i < 4 ? undefined : { animationDelay: `${Math.min(i % 24, 8) * 40}ms` }}>
+                <ProductCard item={item} locale={locale} priority={i < 4} from={from} inCart={inCart.has(item.id)} />
               </li>
             ))}
           </ul>

@@ -2,11 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
+import { useCartDrawer } from "./cart/CartDrawerProvider";
 
 export function AddToCartButton({ productId, initialInCart }: { productId: string; initialInCart: boolean }) {
   const t = useTranslations("product");
-  const router = useRouter();
+  const { add: addToCart } = useCartDrawer();
   const [state, setState] = useState<"idle" | "adding" | "added" | "error">(initialInCart ? "added" : "idle");
   const [error, setError] = useState<string | null>(null);
   const [justAdded, setJustAdded] = useState(false);
@@ -14,26 +15,14 @@ export function AddToCartButton({ productId, initialInCart }: { productId: strin
   async function add() {
     setState("adding");
     setError(null);
-    try {
-      const res = await fetch("/api/v1/cart/items", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ productId }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        setError(res.status === 409 || res.status === 404 ? (data?.error?.message ?? t("addError")) : t("addError"));
-        setState("error");
-        router.refresh();
-        return;
-      }
-      setState("added");
-      setJustAdded(true);
-      router.refresh(); // updates the cart count in the header
-    } catch {
-      setError(t("addError"));
+    const r = await addToCart(productId); // also opens the cart drawer
+    if (!r.ok) {
+      setError(r.message ?? t("addError"));
       setState("error");
+      return;
     }
+    setState("added");
+    setJustAdded(true);
   }
 
   if (state === "added") {

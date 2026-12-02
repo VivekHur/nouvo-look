@@ -298,5 +298,25 @@
   },
   "legal": {
     "updated": "Dernière mise à jour : {date}"
+  },
+  "cartDrawer": {
+    "close": "Fermer le panier",
+    "hide": "Masquer le panier",
+    "show": "Afficher le panier, {count, plural, one {# article} other {# articles}}",
+    "loading": "Chargement du panier…",
+    "viewCart": "Voir le panier",
+    "quickAdd": "Ajouter {title} au panier",
+    "inCart": "{title} est dans votre panier. Afficher le panier",
+    "addError": "Impossible d'ajouter cette pièce. Veuillez réessayer."
+  },
+  "mascot": {
+    "label": "Mimi, notre petite shoppeuse. Dites-lui bonjour !",
+    "line1": "Coucou ! Moi, c'est Mimi ♡",
+    "line2": "Oh, celle-là est trop mignonne !",
+    "line3": "Avez-vous vu les promos ?",
+    "line4": "Chaque pièce est unique !",
+    "line5": "Prenez votre temps, je vous attends ♡",
+    "line6": "Cette couleur vous irait bien !",
+    "added": "Super trouvaille ! ♡"
   }
 }

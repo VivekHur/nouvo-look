@@ -1,11 +1,13 @@
 /**
- * Default categories and sample products (with generated placeholder photos).
+ * Default categories and sample products (with free stock photos from prisma/sample-photos).
  * Uses the real services, so sample data follows the same rules as admin edits.
  */
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import sharp from "sharp";
 import { prisma } from "../src/server/db";
 import { createCategory } from "../src/server/services/categories";
-import { addProductPhoto, createProduct } from "../src/server/services/products";
+import { addProductPhoto, createProduct, deleteProduct } from "../src/server/services/products";
 import { publishProduct, sellProduct } from "../src/server/services/inventory";
 import { createBatch, createDraftFromPhoto } from "../src/server/services/batches";
 
@@ -63,59 +65,107 @@ type Sample = {
   condition: "NEW_WITH_TAGS" | "LIKE_NEW" | "GOOD" | "FAIR";
   price: number;
   discount?: { type: "SALE_PRICE" | "PERCENT"; value: number };
-  colors: string[];
+  /** File in prisma/sample-photos (free Unsplash photos, see CREDITS.md). */
+  photo: string;
+  /** Placeholder background if the photo file is missing. */
+  color: string;
   sold?: boolean;
 };
 
 const SAMPLES: Sample[] = [
-  { cat: "dresses", titleEn: "Floral wrap midi dress", titleFr: "Robe portefeuille fleurie", descriptionEn: "Flowing wrap dress with a soft floral print. Ties at the waist.", descriptionFr: "Robe portefeuille fluide à imprimé floral. Se noue à la taille.", brand: "Zara", letterSizes: ["M"], euSizes: [38], measurements: { bust: 90, waist: 72, hips: 98, length: 115 }, condition: "LIKE_NEW", price: 650, colors: ["#f2d7d5", "#f7e6e4"] },
-  { cat: "dresses", titleEn: "Black slip dress", titleFr: "Robe nuisette noire", descriptionEn: "Satin-feel slip dress with adjustable straps.", brand: "Mango", letterSizes: ["S", "M"], euSizes: [36, 38], sizeNotes: "Stretchy, fits S and M", measurements: { bust: 84, length: 95 }, condition: "GOOD", price: 450, discount: { type: "PERCENT", value: 20 }, colors: ["#d9d4d6"] },
-  { cat: "dresses", titleEn: "Linen summer dress", descriptionEn: "Breathable linen, perfect for hot days. Side pockets.", letterSizes: ["L"], euSizes: [42], measurements: { bust: 100, waist: 84, length: 105 }, condition: "GOOD", price: 500, colors: ["#efe6d2"], sold: true },
-  { cat: "tops", titleEn: "White broderie blouse", titleFr: "Blouse brodée blanche", descriptionEn: "Cotton blouse with broderie anglaise details.", brand: "H&M", letterSizes: ["S"], euSizes: [36], measurements: { bust: 88, length: 60 }, condition: "LIKE_NEW", price: 300, colors: ["#eef0f2"] },
-  { cat: "tops", titleEn: "Striped Breton top", titleFr: "Marinière rayée", descriptionEn: "Classic navy and white stripes, long sleeves.", brand: "Petit Bateau", letterSizes: ["M"], measurements: { bust: 94, length: 62, sleeve: 58 }, condition: "GOOD", price: 350, discount: { type: "SALE_PRICE", value: 250 }, colors: ["#d5dcea"] },
-  { cat: "tops", titleEn: "Silk camisole", descriptionEn: "Champagne silk camisole, lightly worn.", letterSizes: ["XS"], euSizes: [34], sizeNotes: "Fits small", condition: "FAIR", price: 200, colors: ["#f3e7d3"] },
-  { cat: "skirts", titleEn: "Pleated midi skirt", titleFr: "Jupe midi plissée", descriptionEn: "Dusty pink pleated skirt with elastic waist.", letterSizes: ["M", "L"], euSizes: [40], measurements: { waist: 72, length: 80 }, condition: "NEW_WITH_TAGS", price: 550, colors: ["#ecc9c7"] },
-  { cat: "skirts", titleEn: "Denim mini skirt", descriptionEn: "Mid-blue denim mini with raw hem.", brand: "Levi's", euSizes: [38], measurements: { waist: 74, hips: 96, length: 42 }, condition: "GOOD", price: 400, colors: ["#c9d6e8"] },
-  { cat: "jeans", titleEn: "High-waist straight jeans", titleFr: "Jean droit taille haute", descriptionEn: "Rigid denim, straight leg, light wash.", brand: "Levi's", letterSizes: ["S"], euSizes: [36], measurements: { waist: 68, hips: 92, inseam: 76, length: 104 }, condition: "LIKE_NEW", price: 800, discount: { type: "PERCENT", value: 15 }, colors: ["#bfcfe3"] },
-  { cat: "jeans", titleEn: "Black skinny jeans", descriptionEn: "Stretchy black skinny jeans.", letterSizes: ["L"], euSizes: [42], sizeNotes: "Very stretchy", measurements: { waist: 80, inseam: 78 }, condition: "GOOD", price: 450, colors: ["#d3d3d8"] },
-  { cat: "trousers", titleEn: "Wide-leg linen trousers", titleFr: "Pantalon large en lin", descriptionEn: "Sand-coloured wide-leg trousers with drawstring.", letterSizes: ["M"], euSizes: [38, 40], measurements: { waist: 72, hips: 100, inseam: 74, length: 102 }, condition: "LIKE_NEW", price: 600, colors: ["#ecdfc8"] },
-  { cat: "jackets", titleEn: "Oversized denim jacket", titleFr: "Veste en jean oversize", descriptionEn: "Classic denim jacket with an oversized fit.", brand: "Pull&Bear", letterSizes: ["M"], sizeNotes: "Oversized, fits up to L", measurements: { bust: 112, shoulders: 50, sleeve: 60, length: 66 }, condition: "GOOD", price: 900, colors: ["#c2d1e6"] },
-  { cat: "accessories", titleEn: "Woven straw bag", titleFr: "Sac en paille tressée", descriptionEn: "Handwoven straw tote, ideal for the beach.", letterSizes: ["M"], sizeNotes: "One size, 35 × 30 cm", condition: "LIKE_NEW", price: 350, colors: ["#f0e0c0"] },
+  { cat: "dresses", titleEn: "White lace midi dress", titleFr: "Robe midi en dentelle blanche", descriptionEn: "Floral lace bodice with a soft tulle skirt. Lovely for a wedding guest look or a special dinner.", descriptionFr: "Corsage en dentelle fleurie et jupe en tulle légère. Parfaite pour un mariage ou un dîner chic.", letterSizes: ["S"], euSizes: [36], measurements: { bust: 84, waist: 68, length: 112 }, condition: "LIKE_NEW", price: 1200, photo: "dress-white-lace.jpg", color: "#efe6d2" },
+  { cat: "dresses", titleEn: "Emerald ruffle maxi dress", titleFr: "Robe longue émeraude à volants", descriptionEn: "Flowing maxi dress with a ruffled neckline. A deep green that glows in the sun.", descriptionFr: "Robe longue fluide à encolure volantée. Un vert profond qui illumine au soleil.", letterSizes: ["M"], euSizes: [38], measurements: { bust: 90, waist: 74, length: 140 }, condition: "GOOD", price: 750, discount: { type: "PERCENT", value: 20 }, photo: "dress-emerald-ruffle.jpg", color: "#d5e3d8" },
+  { cat: "dresses", titleEn: "Boho print summer dress", titleFr: "Robe d'été imprimé bohème", descriptionEn: "Light, airy dress with a geometric boho print and thin straps.", descriptionFr: "Robe légère à imprimé bohème géométrique et fines bretelles.", letterSizes: ["L"], euSizes: [42], measurements: { bust: 100, waist: 84, length: 105 }, condition: "GOOD", price: 550, photo: "dress-boho-print.jpg", color: "#e8d6cf", sold: true },
+  { cat: "tops", titleEn: "White cotton tee", titleFr: "T-shirt blanc en coton", descriptionEn: "Soft, thick cotton tee with a relaxed fit. Never worn.", descriptionFr: "T-shirt en coton épais et doux, coupe décontractée. Jamais porté.", letterSizes: ["M"], measurements: { bust: 100, length: 66 }, condition: "NEW_WITH_TAGS", price: 200, photo: "top-white-tee.jpg", color: "#eef0f2" },
+  { cat: "tops", titleEn: "Black sleeveless top", titleFr: "Top noir sans manches", descriptionEn: "Minimal sleeveless top with an asymmetric neckline and back zip.", descriptionFr: "Top minimaliste sans manches, encolure asymétrique et zip au dos.", letterSizes: ["S"], euSizes: [36], measurements: { bust: 86, length: 58 }, condition: "LIKE_NEW", price: 300, discount: { type: "SALE_PRICE", value: 220 }, photo: "top-black-sleeveless.jpg", color: "#d9d4d6" },
+  { cat: "tops", titleEn: "Mustard chunky knit cardigan", titleFr: "Gilet en grosse maille moutarde", descriptionEn: "Cosy chunky-knit cardigan with big buttons. Slightly oversized.", descriptionFr: "Gilet douillet en grosse maille, gros boutons. Légèrement oversize.", letterSizes: ["M", "L"], sizeNotes: "Oversized, fits M and L", measurements: { bust: 112, length: 64, sleeve: 56 }, condition: "GOOD", price: 450, photo: "top-mustard-cardigan.jpg", color: "#f0e0c0" },
+  { cat: "skirts", titleEn: "Chocolate tulle midi skirt", titleFr: "Jupe midi en tulle chocolat", descriptionEn: "Layered tulle skirt in a warm chocolate brown, with an elastic waist.", descriptionFr: "Jupe en tulle superposé brun chocolat, taille élastique.", letterSizes: ["S"], euSizes: [36], measurements: { waist: 66, length: 72 }, condition: "LIKE_NEW", price: 400, photo: "skirt-brown-tulle.jpg", color: "#e6d5c8" },
+  { cat: "jeans", titleEn: "Light-wash straight jeans", titleFr: "Jean droit délavé clair", descriptionEn: "High-waisted rigid denim with a straight leg and a slightly worn-in look.", descriptionFr: "Jean rigide taille haute, jambe droite, effet légèrement usé.", letterSizes: ["S"], euSizes: [36], measurements: { waist: 68, hips: 92, inseam: 76, length: 104 }, condition: "GOOD", price: 650, discount: { type: "PERCENT", value: 15 }, photo: "jeans-light-wash.jpg", color: "#bfcfe3" },
+  { cat: "jeans", titleEn: "Pale blue mom jeans", titleFr: "Jean mom bleu pâle", descriptionEn: "Relaxed mom fit in a pale vintage wash. Comfortable and easy to style.", descriptionFr: "Coupe mom décontractée, délavage vintage pâle. Confortable et facile à porter.", letterSizes: ["M"], euSizes: [38], measurements: { waist: 72, hips: 98, inseam: 72 }, condition: "GOOD", price: 500, photo: "jeans-folded-blue.jpg", color: "#c9d6e8" },
+  { cat: "jackets", titleEn: "Rust satin bomber jacket", titleFr: "Blouson aviateur satiné rouille", descriptionEn: "Lightweight satin-feel bomber with ribbed cuffs and a zip pocket on the sleeve.", descriptionFr: "Blouson aviateur léger effet satiné, poignets côtelés et poche zippée sur la manche.", letterSizes: ["M"], measurements: { bust: 108, shoulders: 44, sleeve: 60, length: 62 }, condition: "LIKE_NEW", price: 850, photo: "jacket-rust-bomber.jpg", color: "#ecd2c4" },
+  { cat: "jackets", titleEn: "Denim jacket with sherpa collar", titleFr: "Veste en jean à col sherpa", descriptionEn: "Classic light denim jacket with a cosy sherpa collar.", descriptionFr: "Veste en jean clair classique avec un col sherpa douillet.", letterSizes: ["L"], sizeNotes: "Roomy fit", measurements: { bust: 110, shoulders: 46, sleeve: 60, length: 64 }, condition: "GOOD", price: 900, photo: "jacket-denim.jpg", color: "#c2d1e6" },
+  { cat: "jackets", titleEn: "Black tailored blazer", titleFr: "Blazer noir ajusté", descriptionEn: "Sharp single-button blazer, fully lined. Dresses up jeans in a second.", descriptionFr: "Blazer un bouton à la coupe nette, entièrement doublé. Habille un jean en un instant.", letterSizes: ["M"], euSizes: [40], measurements: { bust: 96, shoulders: 40, sleeve: 60, length: 70 }, condition: "LIKE_NEW", price: 950, discount: { type: "SALE_PRICE", value: 750 }, photo: "jacket-black-blazer.jpg", color: "#d3d3d8" },
+  { cat: "accessories", titleEn: "Woven straw basket bag", titleFr: "Panier en paille tressée", descriptionEn: "Handwoven straw basket bag with a woven band and a red tassel. Ideal for the beach or the market.", descriptionFr: "Panier en paille tressé main, bande tissée et pompon rouge. Idéal pour la plage ou le marché.", letterSizes: ["M"], sizeNotes: "One size, about 40 × 30 cm", condition: "LIKE_NEW", price: 350, photo: "bag-straw-tassel.jpg", color: "#f0e0c0" },
 ];
 
-export async function seedSampleProducts() {
-  if ((await prisma.product.count()) > 0) return;
-  const cats = Object.fromEntries((await prisma.category.findMany()).map((c) => [c.slug, c.id]));
+/** Titles of the first (placeholder-photo) sample set, replaced on demo sites by the photo samples. */
+const LEGACY_SAMPLE_TITLES = [
+  "Floral wrap midi dress", "Black slip dress", "Linen summer dress", "White broderie blouse", "Striped Breton top",
+  "Silk camisole", "Pleated midi skirt", "Denim mini skirt", "High-waist straight jeans", "Black skinny jeans",
+  "Wide-leg linen trousers", "Oversized denim jacket", "Woven straw bag",
+];
 
+const PHOTO_DIR = path.join(__dirname, "sample-photos");
+
+async function samplePhoto(s: Sample): Promise<Buffer> {
+  try {
+    return await readFile(path.join(PHOTO_DIR, s.photo));
+  } catch {
+    return placeholderPhoto(s.cat, s.color);
+  }
+}
+
+async function createSample(s: Sample, categoryId: string) {
+  const p = await createProduct({
+    titleEn: s.titleEn,
+    titleFr: s.titleFr ?? null,
+    descriptionEn: s.descriptionEn,
+    descriptionFr: s.descriptionFr ?? null,
+    categoryId,
+    batchId: null,
+    brand: s.brand ?? null,
+    letterSizes: s.letterSizes ?? [],
+    euSizes: (s.euSizes ?? []) as never,
+    sizeNotes: s.sizeNotes ?? null,
+    measurements: s.measurements ?? {},
+    condition: s.condition,
+    price: s.price,
+    discountType: s.discount?.type ?? "NONE",
+    discountValue: s.discount?.value ?? null,
+    discountStartsAt: null,
+    discountEndsAt: null,
+  });
+  await addProductPhoto(p.id, await samplePhoto(s));
+  await publishProduct(p.id);
+  if (s.sold) {
+    await sellProduct(p.id, { customerName: "Sample customer", phone: null, email: null, paymentMethod: "CASH", deliveryFee: 0, notes: "Sample offline sale" });
+  }
+}
+
+/**
+ * Adds the sample products (only with SEED_SAMPLE_DATA=true, i.e. demo sites):
+ * - empty shop: all samples plus a sample batch with drafts;
+ * - shop still holding the old placeholder samples: hides those and adds the photo samples once.
+ * A shop with any other products is left alone.
+ */
+export async function seedSampleProducts() {
+  const isEmpty = (await prisma.product.count()) === 0;
+  if (!isEmpty) {
+    const hasNewSamples = await prisma.product.count({ where: { deletedAt: null, titleEn: { in: SAMPLES.map((s) => s.titleEn) } } });
+    if (hasNewSamples > 0) return;
+    const legacy = await prisma.product.findMany({ where: { deletedAt: null, titleEn: { in: LEGACY_SAMPLE_TITLES } }, select: { id: true } });
+    if (legacy.length === 0) return;
+    let hidden = 0;
+    for (const p of legacy) {
+      try {
+        await deleteProduct(p.id);
+        hidden++;
+      } catch {
+        // Reserved in an order: leave it.
+      }
+    }
+    console.log(`[seed] Removed ${hidden} old placeholder sample products`);
+  }
+
+  const cats = Object.fromEntries((await prisma.category.findMany()).map((c) => [c.slug, c.id]));
   let made = 0;
   for (const s of SAMPLES) {
     if (!cats[s.cat]) continue;
-    const p = await createProduct({
-      titleEn: s.titleEn,
-      titleFr: s.titleFr ?? null,
-      descriptionEn: s.descriptionEn,
-      descriptionFr: s.descriptionFr ?? null,
-      categoryId: cats[s.cat],
-      batchId: null,
-      brand: s.brand ?? null,
-      letterSizes: s.letterSizes ?? [],
-      euSizes: (s.euSizes ?? []) as never,
-      sizeNotes: s.sizeNotes ?? null,
-      measurements: s.measurements ?? {},
-      condition: s.condition,
-      price: s.price,
-      discountType: s.discount?.type ?? "NONE",
-      discountValue: s.discount?.value ?? null,
-      discountStartsAt: null,
-      discountEndsAt: null,
-    });
-    for (const [i, color] of s.colors.entries()) await addProductPhoto(p.id, await placeholderPhoto(s.cat, color, i));
-    await publishProduct(p.id);
-    if (s.sold) {
-      await sellProduct(p.id, { customerName: "Sample customer", phone: null, email: null, paymentMethod: "CASH", deliveryFee: 0, notes: "Sample offline sale" });
-    }
+    await createSample(s, cats[s.cat]);
     made++;
   }
+  console.log(`[seed] Added ${made} sample products with photos`);
+  if (!isEmpty) return;
 
   // A batch with draft items, as if photos were just bulk-uploaded.
   if (cats.tops) {
@@ -134,6 +184,6 @@ export async function seedSampleProducts() {
     for (const [i, color] of ["#e3d3ec", "#d8e8c4", "#f6dcc8"].entries()) {
       await createDraftFromPhoto(batch.id, await placeholderPhoto("tops", color, i % 2));
     }
+    console.log("[seed] Added a sample batch with 3 drafts");
   }
-  console.log(`[seed] Added ${made} sample products and a sample batch with 3 drafts`);
 }

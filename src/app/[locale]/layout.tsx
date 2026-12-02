@@ -5,6 +5,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/shop/SiteHeader";
 import { SiteFooter } from "@/components/shop/SiteFooter";
+import { CartDrawerProvider } from "@/components/shop/cart/CartDrawerProvider";
+import { getSessionCartOwner } from "@/server/auth/session";
+import { cartCount } from "@/server/services/cart";
 import { fontVars } from "../fonts";
 import "../globals.css";
 
@@ -31,14 +34,17 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  const count = await cartCount(await getSessionCartOwner());
 
   return (
     <html lang={locale} className={fontVars}>
-      <body className="flex min-h-dvh flex-col font-sans antialiased">
+      <body className="font-sans antialiased">
         <NextIntlClientProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
+          <CartDrawerProvider count={count}>
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </CartDrawerProvider>
         </NextIntlClientProvider>
       </body>
     </html>

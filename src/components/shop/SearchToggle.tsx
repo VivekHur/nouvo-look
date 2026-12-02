@@ -24,7 +24,7 @@ export function SearchToggle({ label, placeholder, closeLabel }: { label: string
         aria-label={label}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-blush-50"
+        className="flex h-10 w-9 items-center justify-center rounded-full hover:bg-blush-50 sm:w-10"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
