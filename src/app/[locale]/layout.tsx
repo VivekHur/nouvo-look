@@ -12,6 +12,7 @@ import { activeTheme } from "@/server/services/themes";
 import { ThemeSlugProvider } from "@/components/shop/theme/ThemeContext";
 import { ThemeBanner } from "@/components/shop/theme/ThemeBanner";
 import { ThemeDecorations } from "@/components/shop/theme/ThemeDecorations";
+import { Mimi3DCorner } from "@/components/shop/mimi/Mimi3DCorner";
 import { fontVars } from "../fonts";
 import "../globals.css";
 
@@ -52,6 +53,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
               <SiteFooter />
             </CartDrawerProvider>
             <ThemeDecorations />
+            <Mimi3DCorner />
           </ThemeSlugProvider>
         </NextIntlClientProvider>
       </body>

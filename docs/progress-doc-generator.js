@@ -394,6 +394,7 @@ phases.push({
     "**You may also like:** a row of similar available pieces under each product (same category and sizes first).",
     "**“New” badge** on pieces put on sale in the last 7 days. Change the number of days in Settings (0 turns it off).",
     "**Share button** on each product: the phone's share menu, or WhatsApp and “Copy link” on a computer.",
+    "**3D Mimi:** on computers, a little 3D Mimi (made with three.js) sits in the bottom-left corner on a cushion, tossing a beach ball and watching it. Click her and she waves; at Christmas she wears a Santa hat. The original Mimi by the logo is unchanged.",
     "**Dashboard:** sales today, this week and this month (with the change against the same days last month), sales by category this month, slow movers (on sale more than 60 days) and the most wished-for pieces.",
   ],
   tests: [
@@ -404,6 +405,7 @@ phases.push({
     ["Open a product", "“You may also like” shows similar pieces underneath."],
     ["Put a new piece on sale", "It shows a “New” badge; Settings › “Days the New badge shows” changes how long (0 = off)."],
     ["Tap Share on a product (phone and computer)", "The phone's share menu opens; on a computer, WhatsApp and Copy link."],
+    ["On a computer, wait a moment on the shop", "3D Mimi appears in the bottom-left corner playing with her ball; clicking her makes her wave; she steps aside when you reach the footer."],
     ["Open the admin dashboard", "Sales today / week / month, comparison with last month, sales by category, slow movers and most wished-for."],
   ],
 });

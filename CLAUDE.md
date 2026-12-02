@@ -33,6 +33,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - **sharp** for image processing.
 - **next-intl** (EN/FR routing + messages) and **yet-another-react-lightbox** (photo zoom; loaded only when a photo is tapped).
 - **nodemailer** (SMTP; Mailpit in dev) and **leaflet + react-leaflet** (OpenStreetMap tiles, no API key; map code loads only when a map is shown).
+- **three** (three.js, for the 3D corner Mimi only; loaded after page load, on computers only).
 
 ## Running
 ```bash
@@ -175,6 +176,11 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
     - pull the floating cart tab (`[data-cart-tab]`)
     - a sunglasses pose
   - Cards opt in with `data-mimi-card`, `data-available` and `data-mimi-img`. In development, `window.__mimi("peek" | "hop" | "tryon" | "pull" | "pose")` starts one on demand.
+  - **3D corner Mimi** (`Mimi3DCorner.tsx` + `mimi3d-scene.ts`, three.js, added at the owner's request alongside the header Mimi): she sits on a cushion in the bottom-left corner tossing a beach ball and watching it, swinging her feet and blinking. She's built from simple shapes with toon shading, and wears a Santa hat at Christmas instead of the sunglasses. Clicking her makes her wave.
+    - Computer only (same media query), never with reduced motion.
+    - three.js is imported after `load` and an idle callback, so it doesn't slow the first paint.
+    - She pauses when the tab is hidden, and fades out (paused) while the footer is visible so she never covers its links.
+    - Without WebGL she simply doesn't appear.
   - With reduced motion none of this runs. Headless Chrome reports no mouse, so to test the computer-only parts start it with `--blink-settings=primaryHoverType=2,primaryPointerType=4,availableHoverTypes=2,availablePointerTypes=4`.
 - **Festive themes**:
   - Looks are ready-made in code (`src/lib/themes.ts`). The admin edits only the banner (EN/FR, optional link) and the dates, on `/admin/themes`.

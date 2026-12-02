@@ -145,6 +145,7 @@ Upgrading the web service and the database to paid plans in the Render dashboard
 - **You may also like:** each product page suggests similar available pieces (same category and sizes first).
 - **"New" badge:** pieces you've just put on sale show "New" for 7 days. Change this in **Settings** (0 turns it off).
 - **Share:** a share button on each product (WhatsApp, copy link, or the phone's share menu).
+- **3D Mimi:** on computers, a little 3D Mimi sits in the bottom-left corner playing with a ball (click her and she waves). The original Mimi by the logo is unchanged.
 - **Dashboard:** the admin home now shows sales today, this week and this month (compared with last month), sales by category, slow movers (on sale more than 60 days) and the most wished-for pieces.
 
 ## Festive themes
