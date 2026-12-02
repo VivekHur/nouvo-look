@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { ACCESS_COOKIE, CART_COOKIE } from "./cookies";
+import { ACCESS_COOKIE, CART_COOKIE, WISHLIST_COOKIE } from "./cookies";
 import { verifyAccessToken, type AccessClaims } from "./jwt";
 import { getUserById, type PublicUser } from "./service";
 
@@ -20,5 +20,13 @@ export async function getSessionCartOwner(): Promise<{ userId: string } | { gues
   const claims = await getSessionClaims();
   if (claims) return { userId: claims.sub };
   const token = (await cookies()).get(CART_COOKIE)?.value;
+  return token ? { guestToken: token } : null;
+}
+
+/** For server components: whose wishlist to show (account, else guest cookie). */
+export async function getSessionWishlistOwner(): Promise<{ userId: string } | { guestToken: string } | null> {
+  const claims = await getSessionClaims();
+  if (claims?.role === "CUSTOMER") return { userId: claims.sub };
+  const token = (await cookies()).get(WISHLIST_COOKIE)?.value;
   return token ? { guestToken: token } : null;
 }

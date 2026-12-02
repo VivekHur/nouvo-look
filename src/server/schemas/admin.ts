@@ -198,6 +198,7 @@ export const SettingsPatch = z
   .object({
     deliveryFee: z.number().int().min(0).max(100_000),
     soldVisibleDays: z.number().int().min(0).max(365),
+    newBadgeDays: z.number().int().min(0, "Enter 0 to 60 days").max(60, "Enter 0 to 60 days"),
     contactEmail: z.preprocess(emptyToNull, z.string().trim().email("Enter a valid email").max(254).nullable()),
     contactPhone: z.preprocess(
       emptyToNull,

@@ -221,3 +221,16 @@ export async function salesCsv(filters: SalesFilters): Promise<string> {
   );
   return "﻿" + [CSV_COLUMNS.map(csvCell).join(","), ...lines].join("\r\n") + "\r\n";
 }
+
+/** Sales grouped by category (from the order snapshot), biggest first. */
+export async function salesByCategory(filters: SalesFilters) {
+  const groups = await prisma.orderItem.groupBy({
+    by: ["categoryName"],
+    where: where(filters),
+    _sum: { finalPrice: true },
+    _count: true,
+  });
+  return groups
+    .map((g) => ({ name: g.categoryName || "No category", revenue: g._sum.finalPrice ?? 0, items: g._count }))
+    .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name));
+}

@@ -34,6 +34,7 @@ export const CheckoutInput = z
   .openapi("CheckoutInput");
 
 export const CartItemInput = z.object({ productId: z.string().min(1) }).openapi("CartItemInput");
+export const WishlistItemInput = z.object({ productId: z.string().min(1) }).openapi("WishlistItemInput");
 
 export const RegisterBody = z
   .object({
@@ -42,5 +43,6 @@ export const RegisterBody = z
     password: z.string().min(8, "Use at least 8 characters").max(200),
     phone: PhoneSchema.optional().or(z.literal("").transform(() => undefined)),
     cartToken: z.string().max(100).optional(),
+    wishlistToken: z.string().max(100).optional(),
   })
   .openapi("RegisterBody");

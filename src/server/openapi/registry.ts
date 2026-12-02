@@ -15,7 +15,7 @@ import {
   ThemeInput,
   ThemeModeInput,
 } from "@/server/schemas/admin";
-import { CartItemInput, CheckoutInput, RegisterBody } from "@/server/schemas/shop";
+import { CartItemInput, CheckoutInput, RegisterBody, WishlistItemInput } from "@/server/schemas/shop";
 import { OrderNotesInput, OrderStatusInput } from "@/server/services/admin-orders";
 import { MessageInput } from "@/server/services/chat";
 
@@ -144,6 +144,7 @@ export function buildOpenApiDocument() {
       status: z.enum(["AVAILABLE", "RESERVED", "SOLD"]).openapi({ description: "RESERVED and SOLD items are shown with a badge and can't be ordered" }),
       pricing: ShopPricing,
       discountPercent: z.number(),
+      isNew: z.boolean().openapi({ description: "Available and put on sale within the shop's \"New\" badge days" }),
       image: ShopImg.nullable(),
     }),
   );
@@ -188,6 +189,14 @@ export function buildOpenApiDocument() {
     summary: "Product details",
     request: { params: z.object({ slug: z.string() }), query: localeQuery },
     responses: { 200: ok(ShopProductSchema), 404: err("Not found or no longer visible") },
+  });
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/products/{slug}/similar",
+    tags: ["Shop"],
+    summary: "You may also like: up to 8 available pieces (same category and sizes first)",
+    request: { params: z.object({ slug: z.string() }), query: localeQuery },
+    responses: { 200: ok(z.object({ items: z.array(ShopCardSchema) })), 404: err("Not found or no longer visible") },
   });
   registry.registerPath({
     method: "get",
@@ -244,6 +253,37 @@ export function buildOpenApiDocument() {
     summary: "Remove an item",
     request: { headers: cartHeaders, params: z.object({ productId: z.string() }) },
     responses: { 200: ok(Cart) },
+  });
+
+  // ---------------------------------------------------------------- Wishlist
+  const wishlistHeaders = z.object({
+    "x-wishlist-token": z.string().optional().openapi({ description: "Guest wishlist token (API clients). Websites use the nl_wish cookie. Logged-in customers use their account list." }),
+    "x-auth-mode": z.enum(["token"]).optional().openapi({ description: "Send `token` to receive a new guest list's token as `wishlistToken` in the body" }),
+  });
+  const Wishlist = registry.register(
+    "Wishlist",
+    z.object({
+      items: z.array(ShopCardSchema).openapi({ description: "Saved pieces the shop still shows, most recently saved first" }),
+      count: z.number(),
+      wishlistToken: z.string().optional().openapi({ description: "Only when a guest list was just created in token mode" }),
+    }),
+  );
+  registry.registerPath({ method: "get", path: "/api/v1/wishlist", tags: ["Wishlist"], summary: "Saved pieces", request: { headers: wishlistHeaders }, responses: { 200: ok(Wishlist) } });
+  registry.registerPath({
+    method: "post",
+    path: "/api/v1/wishlist/items",
+    tags: ["Wishlist"],
+    summary: "Save a piece (creates a guest list if needed; max 100)",
+    request: { headers: wishlistHeaders, body: { content: { "application/json": { schema: WishlistItemInput } } } },
+    responses: { 200: ok(Wishlist), 404: err("Not shown in the shop"), 422: err("List full") },
+  });
+  registry.registerPath({
+    method: "delete",
+    path: "/api/v1/wishlist/items/{productId}",
+    tags: ["Wishlist"],
+    summary: "Remove a saved piece",
+    request: { headers: wishlistHeaders, params: z.object({ productId: z.string() }) },
+    responses: { 200: ok(Wishlist) },
   });
 
   const CustomerOrder = registry.register("CustomerOrder", z.object({ number: z.number(), displayNumber: z.string(), status: z.string(), total: z.number() }).passthrough());
@@ -356,7 +396,7 @@ export function buildOpenApiDocument() {
   );
   const Settings = registry.register(
     "AdminSettings",
-    z.object({ deliveryFee: z.number(), soldVisibleDays: z.number(), paymentQrUrl: z.string().nullable() }),
+    z.object({ deliveryFee: z.number(), soldVisibleDays: z.number(), newBadgeDays: z.number(), paymentQrUrl: z.string().nullable() }),
   );
 
   const path = (method: "get" | "post" | "put" | "patch" | "delete", p: string, summary: string, extra: object = {}) =>

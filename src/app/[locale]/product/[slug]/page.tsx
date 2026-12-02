@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getShopProduct, shopBackSearch, type ShopLocale } from "@/server/services/shop";
+import { getShopProduct, shopBackSearch, similarProducts, type ShopLocale } from "@/server/services/shop";
 import { formatSizes } from "@/lib/sizes";
 import { Price } from "@/components/shop/Price";
 import { StatusBadges } from "@/components/shop/Badges";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { AddToCartButton } from "@/components/shop/AddToCartButton";
-import { getSessionCartOwner } from "@/server/auth/session";
+import { getSessionCartOwner, getSessionWishlistOwner } from "@/server/auth/session";
+import { wishlistIds } from "@/server/services/wishlist";
+import { formatRs } from "@/lib/money";
+import { WishlistButton } from "@/components/shop/WishlistButton";
+import { ShareButton } from "@/components/shop/ShareButton";
+import { ProductCard } from "@/components/shop/ProductCard";
 import { findCart } from "@/server/services/cart";
 import { prisma } from "@/server/db";
 
@@ -39,8 +44,15 @@ export default async function ProductPage({ params, searchParams }: Params) {
   setRequestLocale(locale);
   const p = await getShopProduct(slug, locale);
   if (!p) notFound();
-  const cart = await findCart(await getSessionCartOwner());
-  const inCart = cart ? !!(await prisma.cartItem.findUnique({ where: { cartId_productId: { cartId: cart.id, productId: p.id } } })) : false;
+  const [cart, saved, similar] = await Promise.all([
+    getSessionCartOwner().then(findCart),
+    getSessionWishlistOwner().then(wishlistIds),
+    similarProducts(p, locale),
+  ]);
+  const cartIds = new Set(
+    cart ? (await prisma.cartItem.findMany({ where: { cartId: cart.id }, select: { productId: true } })).map((c) => c.productId) : [],
+  );
+  const inCart = cartIds.has(p.id);
   const [t, tc, tch, tm] = await Promise.all([
     getTranslations("product"),
     getTranslations("condition"),
@@ -77,7 +89,7 @@ export default async function ProductPage({ params, searchParams }: Params) {
           <div className="relative">
             <ProductGallery images={p.images} alt={p.title} photoLabel={t("photo", { index: "{index}", total: "{total}" })} zoomHint={t("zoomHint")} />
             <div className="absolute left-3 top-3 sm:left-3">
-              <StatusBadges status={p.status} discountPercent={p.discountPercent} />
+              <StatusBadges status={p.status} discountPercent={p.discountPercent} isNew={p.isNew} />
             </div>
           </div>
         </div>
@@ -85,8 +97,12 @@ export default async function ProductPage({ params, searchParams }: Params) {
         <div className="md:sticky md:top-24 md:self-start">
           <p className="text-xs uppercase tracking-widest text-muted">{[p.category?.name, p.brand].filter(Boolean).join(" · ")}</p>
           <h1 className="mt-1 font-display text-3xl font-medium leading-tight sm:text-4xl">{p.title}</h1>
-          <div className="mt-3">
+          <div className="mt-3 flex items-center justify-between gap-3">
             <Price pricing={p.pricing} locale={locale} size="lg" wasLabel={t("wasPrice")} />
+            <div className="flex shrink-0 gap-2">
+              <WishlistButton productId={p.id} title={p.title} saved={saved.has(p.id)} variant="page" />
+              <ShareButton url={`/${locale}/product/${p.slug}`} text={t("shareText", { title: p.title, price: formatRs(p.pricing.finalPrice, locale) })} />
+            </div>
           </div>
 
           <dl className="mt-5 flex flex-wrap gap-2 text-sm">
@@ -190,6 +206,21 @@ export default async function ProductPage({ params, searchParams }: Params) {
           </section>
         </div>
       </div>
+
+      {similar.length > 0 && (
+        <section className="mt-14" aria-labelledby="similar-title">
+          <h2 id="similar-title" className="font-display text-2xl">
+            {t("similar")}
+          </h2>
+          <ul className="-mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:gap-5 sm:px-0">
+            {similar.map((item) => (
+              <li key={item.id} className="w-[42vw] max-w-[220px] shrink-0 snap-start sm:w-[200px]">
+                <ProductCard item={item} locale={locale} inCart={cartIds.has(item.id)} saved={saved.has(item.id)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -67,16 +67,28 @@ export function countActiveFilters(f: ShopFilters) {
   return f.size.length + f.eu.length + f.condition.length + (f.min !== undefined ? 1 : 0) + (f.max !== undefined ? 1 : 0) + (f.sale ? 1 : 0);
 }
 
-async function visibleWhere(now: Date): Promise<Prisma.ProductWhereInput> {
-  const { soldVisibleDays } = await getSettings();
+/** What the shop may show, and since when a piece counts as "New" (null = badge off). */
+export async function shopVisibility(now: Date): Promise<{ where: Prisma.ProductWhereInput; newSince: Date | null }> {
+  const { soldVisibleDays, newBadgeDays } = await getSettings();
   const soldSince = new Date(now.getTime() - soldVisibleDays * 86_400_000);
   return {
-    deletedAt: null,
-    OR: [{ status: { in: ["AVAILABLE", "RESERVED"] } }, { status: "SOLD", soldAt: { gte: soldSince } }],
+    where: {
+      deletedAt: null,
+      OR: [{ status: { in: ["AVAILABLE", "RESERVED"] } }, { status: "SOLD", soldAt: { gte: soldSince } }],
+    },
+    newSince: newBadgeDays > 0 ? new Date(now.getTime() - newBadgeDays * 86_400_000) : null,
   };
 }
 
-const cardSelect = {
+async function visibleWhere(now: Date): Promise<Prisma.ProductWhereInput> {
+  return (await shopVisibility(now)).where;
+}
+
+/** A piece is "New" while available and published within the admin's newBadgeDays. */
+export const isNewPiece = (p: { status: string; publishedAt: Date | null }, newSince: Date | null) =>
+  !!newSince && p.status === "AVAILABLE" && !!p.publishedAt && p.publishedAt >= newSince;
+
+export const cardSelect = {
   id: true,
   slug: true,
   titleEn: true,
@@ -97,7 +109,7 @@ const cardSelect = {
   images: { orderBy: { sortOrder: "asc" }, take: 1, select: { keyLarge: true, keyThumb: true, width: true, height: true } },
 } satisfies Prisma.ProductSelect;
 
-type CardRow = Prisma.ProductGetPayload<{ select: typeof cardSelect }>;
+export type CardRow = Prisma.ProductGetPayload<{ select: typeof cardSelect }>;
 
 export type ShopStatus = "AVAILABLE" | "RESERVED" | "SOLD";
 
@@ -113,12 +125,13 @@ export type ShopCard = {
   status: ShopStatus;
   pricing: PriceResult;
   discountPercent: number;
+  isNew: boolean;
   image: { url: string; thumbUrl: string; width: number; height: number } | null;
 };
 
 const localized = (en: string, fr: string | null | undefined, locale: ShopLocale) => (locale === "fr" && fr?.trim() ? fr : en);
 
-function toCard(p: CardRow, locale: ShopLocale, now: Date): ShopCard {
+export function toCard(p: CardRow, locale: ShopLocale, now: Date, newSince: Date | null = null): ShopCard {
   const pricing = computePrice(p, now);
   const img = p.images[0];
   return {
@@ -133,6 +146,7 @@ function toCard(p: CardRow, locale: ShopLocale, now: Date): ShopCard {
     status: p.status as ShopStatus,
     pricing,
     discountPercent: pricing.onSale ? Math.round((pricing.discountAmount / pricing.originalPrice) * 100) : 0,
+    isNew: isNewPiece(p, newSince),
     image: img ? { url: mediaUrl(img.keyLarge), thumbUrl: mediaUrl(img.keyThumb), width: img.width, height: img.height } : null,
   };
 }
@@ -144,7 +158,8 @@ function toCard(p: CardRow, locale: ShopLocale, now: Date): ShopCard {
  * single seller's catalogue (hundreds to a few thousand live items).
  */
 async function filteredCards(f: ShopFilters, locale: ShopLocale, now: Date): Promise<ShopCard[]> {
-  const and: Prisma.ProductWhereInput[] = [await visibleWhere(now)];
+  const vis = await shopVisibility(now);
+  const and: Prisma.ProductWhereInput[] = [vis.where];
   if (f.category) and.push({ category: { slug: f.category } });
   if (f.size.length || f.eu.length) {
     // A piece matches if any of its sizes matches (letter OR EU).
@@ -174,7 +189,7 @@ async function filteredCards(f: ShopFilters, locale: ShopLocale, now: Date): Pro
     orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }, { id: "desc" }],
   });
 
-  let cards = rows.map((r) => toCard(r, locale, now));
+  let cards = rows.map((r) => toCard(r, locale, now, vis.newSince));
   if (f.sale) cards = cards.filter((c) => c.pricing.onSale);
   if (f.min !== undefined) cards = cards.filter((c) => c.pricing.finalPrice >= f.min!);
   if (f.max !== undefined) cards = cards.filter((c) => c.pricing.finalPrice <= f.max!);
@@ -204,8 +219,9 @@ export async function listShopProductsCumulative(f: ShopFilters, locale: ShopLoc
 }
 
 export async function getShopProduct(slug: string, locale: ShopLocale, now = new Date()) {
+  const vis = await shopVisibility(now);
   const p = await prisma.product.findFirst({
-    where: { AND: [{ slug }, await visibleWhere(now)] },
+    where: { AND: [{ slug }, vis.where] },
     include: {
       category: { select: { slug: true, nameEn: true, nameFr: true, measurementFields: true } },
       images: { orderBy: { sortOrder: "asc" } },
@@ -232,6 +248,7 @@ export async function getShopProduct(slug: string, locale: ShopLocale, now = new
     pricing,
     discountPercent: pricing.onSale ? Math.round((pricing.discountAmount / pricing.originalPrice) * 100) : 0,
     discountEndsAt: pricing.onSale ? p.discountEndsAt : null,
+    isNew: isNewPiece(p, vis.newSince),
     images: p.images.map((i) => ({ url: mediaUrl(i.keyLarge), thumbUrl: mediaUrl(i.keyThumb), width: i.width, height: i.height })),
   };
 }
@@ -246,4 +263,38 @@ export async function listShopCategories(locale: ShopLocale, now = new Date()) {
   ]);
   const byId = new Map(counts.map((c) => [c.categoryId, c._count]));
   return cats.map((c) => ({ slug: c.slug, name: localized(c.nameEn, c.nameFr, locale), count: byId.get(c.id) ?? 0 }));
+}
+
+/**
+ * "You may also like": other available pieces, same category first, ranked by
+ * how many sizes they share with this one, then newest. Topped up from other
+ * categories when the category has fewer than 4.
+ */
+export async function similarProducts(
+  product: { id: string; category: { slug: string } | null; letterSizes: string[]; euSizes: number[] },
+  locale: ShopLocale,
+  limit = 8,
+  now = new Date(),
+): Promise<ShopCard[]> {
+  const vis = await shopVisibility(now);
+  const base: Prisma.ProductWhereInput = { AND: [vis.where, { status: "AVAILABLE", id: { not: product.id } }] };
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] = [{ publishedAt: { sort: "desc", nulls: "last" } }, { id: "desc" }];
+  const overlap = (c: CardRow) =>
+    c.letterSizes.filter((s) => product.letterSizes.includes(s)).length + c.euSizes.filter((s) => product.euSizes.includes(s)).length;
+
+  const same = product.category
+    ? await prisma.product.findMany({ where: { AND: [base, { category: { slug: product.category.slug } }] }, select: cardSelect, orderBy, take: 60 })
+    : [];
+  // Stable sort keeps "newest first" among equal overlaps.
+  const ranked = [...same].sort((a, b) => overlap(b) - overlap(a)).slice(0, limit);
+  if (ranked.length < Math.min(4, limit)) {
+    const others = await prisma.product.findMany({
+      where: { AND: [base, { id: { notIn: ranked.map((r) => r.id) } }] },
+      select: cardSelect,
+      orderBy,
+      take: 60,
+    });
+    ranked.push(...[...others].sort((a, b) => overlap(b) - overlap(a)).slice(0, limit - ranked.length));
+  }
+  return ranked.map((r) => toCard(r, locale, now, vis.newSince));
 }

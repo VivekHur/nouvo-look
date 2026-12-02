@@ -13,7 +13,9 @@
     "cart": "Panier",
     "cartCount": "Panier, {count, plural, one {# article} other {# articles}}",
     "account": "Compte",
-    "accountUnread": "Compte, nouveaux messages"
+    "accountUnread": "Compte, nouveaux messages",
+    "wishlist": "Coups de cœur",
+    "wishlistCount": "Coups de cœur, {count, plural, one {# pièce} other {# pièces}}"
   },
   "home": {
     "heroTitle": "Déjà aimées, à vous maintenant",
@@ -44,12 +46,15 @@
     "noResultsHint": "Essayez de retirer un filtre. De nouvelles pièces arrivent régulièrement.",
     "clearFilters": "Effacer les filtres",
     "showMore": "Voir plus",
-    "showing": "{shown} sur {total}"
+    "showing": "{shown} sur {total}",
+    "loading": "Chargement…",
+    "savedLink": "Coups de cœur ({count})"
   },
   "badge": {
     "reserved": "Réservé",
     "sold": "Vendu",
-    "sale": "−{percent} %"
+    "sale": "−{percent} %",
+    "new": "Nouveau"
   },
   "product": {
     "back": "Retour à la boutique",
@@ -77,7 +82,13 @@
     "viewCart": "Voir le panier",
     "inCart": "Dans votre panier",
     "adding": "Ajout…",
-    "addError": "Impossible d'ajouter cet article. Veuillez réessayer."
+    "addError": "Impossible d'ajouter cet article. Veuillez réessayer.",
+    "share": "Partager",
+    "shareWhatsApp": "Partager sur WhatsApp",
+    "copyLink": "Copier le lien",
+    "copied": "Lien copié !",
+    "shareText": "{title}, {price} chez Nouvo Look",
+    "similar": "Vous aimerez aussi"
   },
   "condition": {
     "NEW_WITH_TAGS": "Neuf avec étiquette",
@@ -112,7 +123,8 @@
     "returns": "Politique de retour",
     "cartLink": "Panier",
     "accountLink": "Mon compte",
-    "allItems": "Tous les articles"
+    "allItems": "Tous les articles",
+    "wishlistLink": "Coups de cœur"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -323,5 +335,16 @@
     "peek3": "Regardez celle-ci ! 🥺",
     "tryon": "Ça m'irait bien ?",
     "pull": "Hmpf… trop lourd !"
+  },
+  "wishlist": {
+    "title": "Coups de cœur",
+    "intro": "Les pièces que vous avez aimées. Chacune est unique, ne tardez pas trop !",
+    "empty": "Aucun coup de cœur pour l'instant",
+    "emptyHint": "Touchez le cœur sur une pièce pour la garder ici.",
+    "browse": "Voir la boutique",
+    "save": "Ajouter {title} aux coups de cœur",
+    "unsave": "Retirer {title} des coups de cœur",
+    "error": "Impossible de mettre à jour vos coups de cœur. Veuillez réessayer.",
+    "guestNote": "Enregistrés sur cet appareil. Connectez-vous pour les retrouver partout."
   }
 }

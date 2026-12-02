@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CART_ADDED_EVENT } from "../cart/CartDrawerProvider";
+import { WISH_ADDED_EVENT } from "../WishlistButton";
 import { MimiFigure, type MimiPose } from "./MimiFigure";
 import { useThemeSlug } from "../theme/ThemeContext";
 import { type Act, HopAct, PeekAct, PullAct, Sparkles, TryOnAct, Zzz } from "./adventures";
@@ -213,7 +214,11 @@ export function Mimi() {
       if (!sim.current.away) say(t("added"));
     };
     window.addEventListener(CART_ADDED_EVENT, onAdded);
-    return () => window.removeEventListener(CART_ADDED_EVENT, onAdded);
+    window.addEventListener(WISH_ADDED_EVENT, onAdded);
+    return () => {
+      window.removeEventListener(CART_ADDED_EVENT, onAdded);
+      window.removeEventListener(WISH_ADDED_EVENT, onAdded);
+    };
   }, [say, setMode, t]);
 
   useEffect(() => () => clearTimeout(bubbleTimer.current), []);

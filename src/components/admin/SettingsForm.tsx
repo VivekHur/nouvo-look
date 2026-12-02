@@ -8,6 +8,7 @@ import { Button, Card, ErrorBox, Field, inputCls } from "./ui";
 type Settings = {
   deliveryFee: number;
   soldVisibleDays: number;
+  newBadgeDays: number;
   paymentQrUrl: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
@@ -19,6 +20,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   const router = useRouter();
   const [fee, setFee] = useState(String(settings.deliveryFee));
   const [days, setDays] = useState(String(settings.soldVisibleDays));
+  const [newDays, setNewDays] = useState(String(settings.newBadgeDays));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
@@ -32,7 +34,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     try {
       await api("/api/v1/admin/settings", {
         method: "PATCH",
-        body: { deliveryFee: Math.round(Number(fee)), soldVisibleDays: Math.round(Number(days)) },
+        body: { deliveryFee: Math.round(Number(fee)), soldVisibleDays: Math.round(Number(days)), newBadgeDays: Math.round(Number(newDays)) },
       });
       setSaved(true);
       router.refresh();
@@ -80,6 +82,21 @@ export function SettingsForm({ settings }: { settings: Settings }) {
                 value={days}
                 onChange={(e) => {
                   setDays(e.target.value);
+                  setSaved(false);
+                }}
+              />
+            </Field>
+            <Field label="Days the “New” badge shows" hint="Pieces you've just put on sale get a “New” badge for this many days. 0 turns the badge off.">
+              <input
+                className={inputCls}
+                type="number"
+                min={0}
+                max={60}
+                step={1}
+                required
+                value={newDays}
+                onChange={(e) => {
+                  setNewDays(e.target.value);
                   setSaved(false);
                 }}
               />

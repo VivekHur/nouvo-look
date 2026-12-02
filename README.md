@@ -138,6 +138,15 @@ Free-tier limits:
 
 Upgrading the web service and the database to paid plans in the Render dashboard removes these limits.
 
+## Shopper extras
+
+- **Endless scrolling:** the shop loads the next 24 pieces by itself as shoppers scroll. The "Show more" button stays as a fallback.
+- **Saved pieces (hearts):** shoppers tap the heart on any piece to save it. Guests' hearts are kept on their device; once they log in, they're kept in their account and follow them to other devices. On phones a "♥ Saved" link appears next to the item count.
+- **You may also like:** each product page suggests similar available pieces (same category and sizes first).
+- **"New" badge:** pieces you've just put on sale show "New" for 7 days. Change this in **Settings** (0 turns it off).
+- **Share:** a share button on each product (WhatsApp, copy link, or the phone's share menu).
+- **Dashboard:** the admin home now shows sales today, this week and this month (compared with last month), sales by category, slow movers (on sale more than 60 days) and the most wished-for pieces.
+
 ## Festive themes
 
 In the admin, **Themes** switches the shop into a festive look: Christmas, Valentine's Day, Diwali or Chinese New Year. A theme brings:

@@ -4,6 +4,7 @@ import { formatSizes } from "@/lib/sizes";
 import { Price } from "./Price";
 import { StatusBadges } from "./Badges";
 import { QuickAddButton } from "./QuickAddButton";
+import { WishlistButton } from "./WishlistButton";
 
 type Props = {
   item: ShopCard;
@@ -12,9 +13,11 @@ type Props = {
   /** The current shop query, so the product page's "Back to shop" keeps the filters. */
   from?: string;
   inCart?: boolean;
+  /** In the visitor's wishlist (filled heart). */
+  saved?: boolean;
 };
 
-export function ProductCard({ item, locale, priority = false, from, inCart = false }: Props) {
+export function ProductCard({ item, locale, priority = false, from, inCart = false, saved = false }: Props) {
   const sizes = [formatSizes(item.letterSizes), item.euSizes.length ? `EU ${formatSizes(item.euSizes)}` : ""].filter(Boolean).join(" · ");
   const unavailable = item.status !== "AVAILABLE";
   const href = `/product/${item.slug}${from ? `?from=${encodeURIComponent(from)}` : ""}`;
@@ -36,8 +39,8 @@ export function ProductCard({ item, locale, priority = false, from, inCart = fal
               className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] ${unavailable ? "opacity-60" : ""}`}
             />
           )}
-          <div className="absolute left-2 top-2">
-            <StatusBadges status={item.status} discountPercent={item.discountPercent} />
+          <div className="absolute left-2 right-12 top-2">
+            <StatusBadges status={item.status} discountPercent={item.discountPercent} isNew={item.isNew} />
           </div>
         </div>
         <div className="mt-2 px-0.5">
@@ -48,11 +51,10 @@ export function ProductCard({ item, locale, priority = false, from, inCart = fal
           </p>
         </div>
       </Link>
-      {item.status === "AVAILABLE" && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[3/4] [&>*]:pointer-events-auto">
-          <QuickAddButton productId={item.id} title={item.title} inCart={inCart} />
-        </div>
-      )}
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[3/4] [&>*]:pointer-events-auto">
+        <WishlistButton productId={item.id} title={item.title} saved={saved} />
+        {item.status === "AVAILABLE" && <QuickAddButton productId={item.id} title={item.title} inCart={inCart} />}
+      </div>
     </div>
   );
 }

@@ -17,3 +17,7 @@ export function cookieOptions(maxAgeSeconds: number) {
 /** Guest cart token (the cart itself is in the database). */
 export const CART_COOKIE = "nl_cart";
 export const CART_COOKIE_MAX_AGE = 90 * 86400;
+
+/** Guest wishlist token (the list itself is in the database). */
+export const WISHLIST_COOKIE = "nl_wish";
+export const WISHLIST_COOKIE_MAX_AGE = 365 * 86400;

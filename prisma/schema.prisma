@@ -36,6 +36,7 @@ model User {
   refreshTokens   RefreshToken[]
   passwordResets  PasswordResetToken[]
   cart            Cart?
+  wishlist        Wishlist?
   orders          Order[]
 }
 
@@ -70,6 +71,8 @@ model Setting {
   id              Int      @id @default(1)
   deliveryFee     Int      @default(100)
   soldVisibleDays Int      @default(2)
+  // Days a newly published piece shows a "New" badge (0 = never)
+  newBadgeDays    Int      @default(7)
   paymentQrKey    String?
   // Shown on the Contact page (empty = hidden)
   contactEmail    String?
@@ -199,6 +202,7 @@ model Product {
   deletedAt        DateTime?
   images           ProductImage[]
   cartItems        CartItem[]
+  wishlistItems    WishlistItem[]
   orderItems       OrderItem[]
 
   @@index([status, deletedAt])
@@ -240,6 +244,29 @@ model CartItem {
   addedAt   DateTime @default(now())
 
   @@id([cartId, productId])
+}
+
+// Saved pieces ("hearts"). Like the cart: an account's list, or a guest list
+// identified by a random token (only its hash is stored).
+model Wishlist {
+  id         String         @id @default(cuid())
+  userId     String?        @unique
+  user       User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestToken String?        @unique
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  items      WishlistItem[]
+}
+
+model WishlistItem {
+  wishlistId String
+  wishlist   Wishlist @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addedAt    DateTime @default(now())
+
+  @@id([wishlistId, productId])
+  @@index([productId])
 }
 
 // ---------------------------------------------------------------- Orders & sales

@@ -385,6 +385,29 @@ phases.push({
   ],
 });
 
+phases.push({
+  title: "Shopper extras and a richer dashboard",
+  status: "Done",
+  built: [
+    "**Endless scrolling:** the shop now loads the next 24 pieces by itself as you scroll down. The “Show more” button is still there as a fallback.",
+    "**Saved pieces (hearts):** a heart on every piece and on the product page. Guests' hearts are kept on their phone or computer; after logging in they move into the account and follow the customer everywhere. A “Saved pieces” page lists them, with a heart in the header (computers and tablets) and a “♥ Saved” link next to the item count on phones.",
+    "**You may also like:** a row of similar available pieces under each product (same category and sizes first).",
+    "**“New” badge** on pieces put on sale in the last 7 days. Change the number of days in Settings (0 turns it off).",
+    "**Share button** on each product: the phone's share menu, or WhatsApp and “Copy link” on a computer.",
+    "**Dashboard:** sales today, this week and this month (with the change against the same days last month), sales by category this month, slow movers (on sale more than 60 days) and the most wished-for pieces.",
+  ],
+  tests: [
+    ["Scroll to the bottom of the shop (with more than 24 pieces)", "The next pieces load by themselves; Back still returns to the previous page, not page by page."],
+    ["Tap the heart on a piece", "It fills in; the header heart (or “♥ Saved” on phones) shows the count."],
+    ["Open Saved pieces", "The saved pieces are listed; tapping a heart there removes it."],
+    ["As a guest, save a piece, then log in", "The piece is still saved, now in your account (check on another device)."],
+    ["Open a product", "“You may also like” shows similar pieces underneath."],
+    ["Put a new piece on sale", "It shows a “New” badge; Settings › “Days the New badge shows” changes how long (0 = off)."],
+    ["Tap Share on a product (phone and computer)", "The phone's share menu opens; on a computer, WhatsApp and Copy link."],
+    ["Open the admin dashboard", "Sales today / week / month, comparison with last month, sales by category, slow movers and most wished-for."],
+  ],
+});
+
 const planned = [];
 
 // Requirements check: [requirement, phase, status, note]
@@ -455,7 +478,7 @@ const req = [
   ["Fast loading", "3, 7", "Done", "Lighthouse mobile: 89–97; accessibility 100"],
   ["Quality", null],
   ["Validate all inputs; protect admin; prices computed on the server", "1–6", "Done", ""],
-  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–7", "Done", "182 tests"],
+  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–7", "Done", "193 tests"],
   ["Mailpit in Docker", "1", "Done", ""],
   ["Seed script with sample categories and products", "2", "Done", ""],
   ["Privacy, terms, returns, contact pages in both languages", "7", "Done", "Policy texts are drafts: please review"],

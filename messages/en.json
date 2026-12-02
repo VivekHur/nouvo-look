@@ -13,7 +13,9 @@
     "cart": "Cart",
     "cartCount": "Cart, {count, plural, one {# item} other {# items}}",
     "account": "Account",
-    "accountUnread": "Account, new messages"
+    "accountUnread": "Account, new messages",
+    "wishlist": "Saved pieces",
+    "wishlistCount": "Saved pieces, {count, plural, one {# piece} other {# pieces}}"
   },
   "home": {
     "heroTitle": "Pre-loved, newly yours",
@@ -44,12 +46,15 @@
     "noResultsHint": "Try removing a filter. New pieces arrive regularly.",
     "clearFilters": "Clear filters",
     "showMore": "Show more",
-    "showing": "Showing {shown} of {total}"
+    "showing": "Showing {shown} of {total}",
+    "loading": "Loading more…",
+    "savedLink": "Saved ({count})"
   },
   "badge": {
     "reserved": "Reserved",
     "sold": "Sold",
-    "sale": "−{percent}%"
+    "sale": "−{percent}%",
+    "new": "New"
   },
   "product": {
     "back": "Back to shop",
@@ -77,7 +82,13 @@
     "viewCart": "View cart",
     "inCart": "In your cart",
     "adding": "Adding…",
-    "addError": "Couldn't add this item. Please try again."
+    "addError": "Couldn't add this item. Please try again.",
+    "share": "Share",
+    "shareWhatsApp": "Share on WhatsApp",
+    "copyLink": "Copy link",
+    "copied": "Link copied!",
+    "shareText": "{title}, {price} at Nouvo Look",
+    "similar": "You may also like"
   },
   "condition": {
     "NEW_WITH_TAGS": "New with tags",
@@ -112,7 +123,8 @@
     "returns": "Returns policy",
     "cartLink": "Cart",
     "accountLink": "My account",
-    "allItems": "All items"
+    "allItems": "All items",
+    "wishlistLink": "Saved pieces"
   },
   "notFound": {
     "title": "Page not found",
@@ -323,5 +335,16 @@
     "peek3": "Look at this one! 🥺",
     "tryon": "Would this suit me?",
     "pull": "Hnngh… so heavy!"
+  },
+  "wishlist": {
+    "title": "Saved pieces",
+    "intro": "Pieces you've hearted. Each one is one of a kind, so don't wait too long!",
+    "empty": "Nothing saved yet",
+    "emptyHint": "Tap the heart on any piece to keep it here for later.",
+    "browse": "Browse the shop",
+    "save": "Save {title}",
+    "unsave": "Remove {title} from saved pieces",
+    "error": "Couldn't update your saved pieces. Please try again.",
+    "guestNote": "Saved on this device. Log in to keep them on all your devices."
   }
 }

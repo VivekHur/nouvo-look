@@ -34,6 +34,7 @@ export function settingsDto(s: Awaited<ReturnType<typeof getSettings>>) {
   return {
     deliveryFee: s.deliveryFee,
     soldVisibleDays: s.soldVisibleDays,
+    newBadgeDays: s.newBadgeDays,
     paymentQrUrl: s.paymentQrKey ? mediaUrl(s.paymentQrKey) : null,
     contactEmail: s.contactEmail,
     contactPhone: s.contactPhone,

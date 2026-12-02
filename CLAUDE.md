@@ -19,6 +19,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - [x] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
 - [x] Phase 6: order chat (polling), unread indicators, chat emails
 - [x] Phase 7: policy and contact pages, status / new-order / password-reset emails, production setup, performance and accessibility
+- [x] Shopper extras: auto-load on scroll, wishlist (hearts), "You may also like", "New" badge, share button, richer admin dashboard
 - [x] Festive themes: admin Themes page (Christmas, Valentine's, Diwali, Chinese New Year), banner, colours, decorations, Mimi costumes
 - [x] Polish round: filters kept on "Back to shop", cart drawer, quick add on cards, real sample photos, mascot (backup of the previous state: branch `backup/pre-flair`)
 
@@ -57,7 +58,7 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
   - `src/proxy.ts` runs next-intl's middleware for customer paths ("/" → visitor's language via cookie/Accept-Language; paths without a language get /en) and the admin guard for /admin and /api/v1/admin.
   - `src/server/services/shop.ts`: visibility rule, filters, search, sorting, localized cards and product details. Used by both the pages and the public API (`/api/v1/products`, `/api/v1/products/{slug}`, `/api/v1/categories`, language from `?locale=` or Accept-Language).
   - Filters live in the URL (`?category=&size=S,M&eu=38&min=&max=&condition=&sale=1&sort=&q=&page=`, built with `src/lib/shop-url.ts`). Invalid values are ignored rather than failing.
-  - Shop "Show more" renders pages 1..N (no client-side state). The API returns one page at a time (24 per page).
+  - Shop "Show more" renders pages 1..N (no client-side state). The API returns one page at a time (24 per page). `AutoLoadMore` also loads the next page by itself when the button scrolls near the screen (IntersectionObserver → `router.replace`, so Back doesn't step through pages); without JS it's a plain link.
 - **Cart** (`src/server/services/cart.ts`): a logged-in customer's cart belongs to the account. A guest cart is identified by a random token: the `nl_cart` httpOnly cookie (website), or the `X-Cart-Token` header (API; send `X-Auth-Mode: token` on the first add to get `cartToken` back). Only the token hash is stored. Login and register merge the guest cart into the account cart and clear the cookie. Max 30 items.
   - Carts don't hold items. Availability is checked on every view: unavailable items (reserved, sold, hidden, deleted) stay listed with a `reason`, are excluded from totals, and checkout proceeds with the available ones only. With nothing orderable, the fee and total are 0.
 - **Checkout** (`placeOrder` in `src/server/services/orders.ts`): one transaction does all of this:
@@ -113,7 +114,7 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
   - `POST /api/v1/auth/password/reset` takes a single-use token valid 1 hour. Requesting a new link invalidates older ones. A reset revokes all the customer's sessions.
   - Pages: `/[locale]/account/forgot`, `/[locale]/account/reset?token=`.
 - **Policy pages** `/[locale]/privacy|terms|returns`: content in `src/content/legal.ts` (EN/FR drafts for the owner to review; a test checks that both have the same structure). **Contact page** `/[locale]/contact` shows Settings contact fields (email, phone with Call/WhatsApp, Instagram/Facebook https links on those domains); empty fields are hidden. The footer links all of them.
-- `src/app/icon.svg` (favicon); `src/app/robots.ts` disallows the admin, the API, and the cart, checkout, account and order pages.
+- `src/app/icon.svg` (favicon); `src/app/robots.ts` disallows the admin, the API, and the cart, checkout, account, order and wishlist pages.
 - **Production**: `Dockerfile.prod` + `docker-compose.prod.yml` (project `thrift-site-prod`, no Mailpit, `restart: unless-stopped`, `docker/entrypoint.prod.sh` runs migrate + seed, then `next start`). HTTPS goes in a reverse proxy in front. See README "Going live".
 - Lighthouse (production build, mobile): shop performance 89–97, product 93, contact 90, cart 97; accessibility 100; best practices 100. `rose-600` is `#a65853` (5.07:1 with white text); don't lighten it.
 - **Storage drivers**: `STORAGE_DRIVER=local` (default, disk volume) or `database` (`src/server/storage/database.ts`, files in the `StoredFile` table, for hosts without a persistent disk such as Render's free tier).
@@ -187,6 +188,20 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
     - `HeaderTrim` (garland under the header)
     - Mimi's costume (`MimiFigure costume`, read via `useThemeSlug()`)
   - The admin pages are never themed.
+- **Wishlist** (`src/server/services/wishlist.ts`, `Wishlist` + `WishlistItem` tables): works like the cart.
+  - A customer's list belongs to the account; a guest list uses a random token: the `nl_wish` httpOnly cookie (1 year), or the `X-Wishlist-Token` header (send `X-Auth-Mode: token` on the first add to get `wishlistToken`). Only the token hash is stored.
+  - Login and register merge a guest list into a CUSTOMER account and clear the cookie (an admin login leaves it alone). Max 100 pieces.
+  - Only pieces the shop shows can be added; the list shows only pieces still visible.
+  - API: `GET /api/v1/wishlist`, `POST /api/v1/wishlist/items`, `DELETE /api/v1/wishlist/items/{productId}`.
+  - UI: `WishlistButton` (heart on cards, beside the Link like `QuickAddButton`, and on the product page; fires `nl:wish-added`, and Mimi cheers). Page `/[locale]/wishlist`. The header heart shows from `sm` up; on phones there's no room (Mimi needs it), so the shop shows a "♥ Saved (n)" link next to the item count instead, and the footer links it too.
+- **"You may also like"**: `similarProducts()` in `shop.ts`. Available pieces only, same category first, ranked by shared sizes then newest, topped up from other categories when fewer than 4. Shown as a scrolling row on the product page; API `GET /api/v1/products/{slug}/similar`.
+- **"New" badge**: `isNew` on shop cards and products = AVAILABLE and `publishedAt` within `Setting.newBadgeDays` (default 7, 0 = off, admin Settings, 0–60).
+- **Share** (`ShareButton`, product page): the phone's share sheet (coarse pointer + `navigator.share`), otherwise a menu with WhatsApp (`wa.me/?text=`) and Copy link. Shares the canonical product URL.
+- **Admin dashboard** (`src/server/services/dashboard.ts`):
+  - sales today / this week (Monday start) / this month, and this month against the same days last month (±%)
+  - sales by category this month (`salesByCategory` in `sales.ts`, snapshot category names)
+  - slow movers: AVAILABLE for more than 60 days
+  - most wished-for: available pieces with the most hearts
 - Seed: default categories are added when none exist. With `SEED_SAMPLE_DATA=true` (demo sites only), `prisma/sample-data.ts` uses the real services:
   - On an empty shop it adds 13 sample products with free Unsplash photos (`prisma/sample-photos/`, credits in `CREDITS.md`) plus a sample batch with placeholder drafts.
   - If the shop still holds the old placeholder samples (matched by `LEGACY_SAMPLE_TITLES`), it soft-deletes them and adds the photo samples once. This is how the Render demo upgrades.

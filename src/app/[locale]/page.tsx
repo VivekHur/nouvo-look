@@ -7,6 +7,9 @@ import { FilterBar } from "@/components/shop/FilterBar";
 import { getSessionCartOwner } from "@/server/auth/session";
 import { findCart } from "@/server/services/cart";
 import { prisma } from "@/server/db";
+import { getSessionWishlistOwner } from "@/server/auth/session";
+import { wishlistIds } from "@/server/services/wishlist";
+import { AutoLoadMore } from "@/components/shop/AutoLoadMore";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +29,7 @@ export default async function ShopPage({
     listShopCategories(locale),
     listShopProductsCumulative(filters, locale),
   ]);
-  const cart = await findCart(await getSessionCartOwner());
+  const [cart, saved] = await Promise.all([getSessionCartOwner().then(findCart), getSessionWishlistOwner().then(wishlistIds)]);
   const inCart = new Set(
     cart ? (await prisma.cartItem.findMany({ where: { cartId: cart.id }, select: { productId: true } })).map((c) => c.productId) : [],
   );
@@ -61,9 +64,17 @@ export default async function ShopPage({
       </nav>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted" aria-live="polite">
-          {t("resultCount", { count: result.total })}
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-muted" aria-live="polite">
+            {t("resultCount", { count: result.total })}
+          </p>
+          {saved.size > 0 && (
+            // Phones: the header has no room for a heart icon, so link saved pieces here.
+            <Link href="/wishlist" className="rounded-full bg-blush-50 px-3 py-1 text-xs font-medium hover:bg-blush-100 sm:hidden">
+              <span aria-hidden="true" className="text-rose-600">♥</span> {t("savedLink", { count: saved.size })}
+            </Link>
+          )}
+        </div>
         <FilterBar
           activeCount={activeCount}
           filters={{
@@ -93,20 +104,14 @@ export default async function ShopPage({
           <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
             {result.items.map((item, i) => (
               <li key={item.id} className={i < 4 ? undefined : "nl-fade-up"} style={i < 4 ? undefined : { animationDelay: `${Math.min(i % 24, 8) * 40}ms` }}>
-                <ProductCard item={item} locale={locale} priority={i < 4} from={from} inCart={inCart.has(item.id)} />
+                <ProductCard item={item} locale={locale} priority={i < 4} from={from} inCart={inCart.has(item.id)} saved={saved.has(item.id)} />
               </li>
             ))}
           </ul>
           <div className="mt-10 flex flex-col items-center gap-3">
             <p className="text-xs text-muted">{t("showing", { shown: result.items.length, total: result.total })}</p>
             {result.hasMore && (
-              <Link
-                href={`/${shopSearch({ ...filters, page: filters.page + 1 })}`}
-                scroll={false}
-                className="rounded-full border border-ink px-8 py-3 text-sm font-medium hover:bg-ink hover:text-white"
-              >
-                {t("showMore")}
-              </Link>
+              <AutoLoadMore href={`/${shopSearch({ ...filters, page: filters.page + 1 })}`} label={t("showMore")} loadingLabel={t("loading")} />
             )}
           </div>
         </>

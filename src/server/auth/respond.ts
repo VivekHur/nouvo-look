@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ACCESS_COOKIE, CART_COOKIE, REFRESH_COOKIE, REFRESH_TOKEN_TTL_DAYS, cookieOptions } from "./cookies";
+import { ACCESS_COOKIE, CART_COOKIE, REFRESH_COOKIE, WISHLIST_COOKIE, REFRESH_TOKEN_TTL_DAYS, cookieOptions } from "./cookies";
 import type { PublicUser, TokenPair } from "./service";
 
 /**
@@ -19,6 +19,8 @@ export function authResponse(user: PublicUser, tokens: TokenPair, tokenMode: boo
   setAuthCookies(res, tokens);
   // Any guest cart has been merged into the account.
   res.cookies.set(CART_COOKIE, "", cookieOptions(0));
+  // ...and so has a customer's guest wishlist.
+  if (user.role === "CUSTOMER") res.cookies.set(WISHLIST_COOKIE, "", cookieOptions(0));
   return res;
 }
 

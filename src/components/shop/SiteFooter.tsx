@@ -25,6 +25,7 @@ export async function SiteFooter() {
           <p className="font-medium">{t("shop")}</p>
           <ul className="mt-2 space-y-1.5">
             <li><Link className={link} href="/">{t("allItems")}</Link></li>
+            <li><Link className={link} href="/wishlist">{t("wishlistLink")}</Link></li>
             <li><Link className={link} href="/cart">{t("cartLink")}</Link></li>
             <li><Link className={link} href="/account">{t("accountLink")}</Link></li>
           </ul>
