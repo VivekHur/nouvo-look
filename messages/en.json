@@ -103,7 +103,16 @@
   "footer": {
     "tagline": "Pre-loved women's fashion, Mauritius.",
     "finalSale": "All sales are final.",
-    "rights": "© {year} Nouvo Look"
+    "rights": "© {year} Nouvo Look",
+    "shop": "Shop",
+    "help": "Help",
+    "contact": "Contact",
+    "privacy": "Privacy policy",
+    "terms": "Terms of sale",
+    "returns": "Returns policy",
+    "cartLink": "Cart",
+    "accountLink": "My account",
+    "allItems": "All items"
   },
   "notFound": {
     "title": "Page not found",
@@ -212,7 +221,19 @@
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "why": "With an account you can see all your orders in one place. You can also order without one.",
     "error": "Something went wrong. Please try again.",
-    "unread": "{count, plural, one {# new message} other {# new messages}}"
+    "unread": "{count, plural, one {# new message} other {# new messages}}",
+    "forgot": "Forgot password?",
+    "forgotTitle": "Forgot your password?",
+    "forgotText": "Enter your email and we'll send you a link to choose a new password.",
+    "forgotButton": "Send the link",
+    "forgotSent": "If an account exists for this email, we've sent a link to reset the password. Check your inbox (and spam folder). The link is valid for 1 hour.",
+    "resetTitle": "Choose a new password",
+    "newPassword": "New password",
+    "resetButton": "Save the new password",
+    "resetDone": "Your password has been changed. You can now log in.",
+    "resetInvalid": "This link is invalid or has expired. Please ask for a new one.",
+    "askNewLink": "Ask for a new link",
+    "backToLogin": "Back to log in"
   },
   "email": {
     "orderSubject": "Your Nouvo Look order {number}",
@@ -232,7 +253,23 @@
     "footer": "Nouvo Look · Pre-loved women's fashion, Mauritius",
     "chatSubject": "New message about your order {number}",
     "chatIntro": "You have a new message from Nouvo Look about your order {number}:",
-    "chatReply": "Read and reply"
+    "chatReply": "Read and reply",
+    "statusSubject": {
+      "PAID": "Payment received for order {number}",
+      "OUT_FOR_DELIVERY": "Your order {number} is on its way",
+      "COMPLETED": "Thank you for your order {number}",
+      "CANCELLED": "Your order {number} has been cancelled"
+    },
+    "statusText": {
+      "PAID": "We've received your payment of {total}. Thank you! We'll arrange the delivery with you in the chat.",
+      "OUT_FOR_DELIVERY": "Good news: your order is on its way to you.",
+      "COMPLETED": "Your order is complete. Thank you for shopping with Nouvo Look, we hope you love your new pieces!",
+      "CANCELLED": "Your order has been cancelled. If you have any questions, write to us in the chat on your order page."
+    },
+    "resetSubject": "Reset your Nouvo Look password",
+    "resetIntro": "We received a request to reset the password of your Nouvo Look account. Use the button below within 1 hour to choose a new password.",
+    "resetButton": "Choose a new password",
+    "resetIgnore": "If you didn't ask for this, you can ignore this email: your password stays the same."
   },
   "chat": {
     "title": "Chat with us",
@@ -246,5 +283,20 @@
     "error": "Your message couldn't be sent. Please try again.",
     "newCount": "{count, plural, one {# new message} other {# new messages}}",
     "hint": "Enter to send · Shift+Enter for a new line"
+  },
+  "contact": {
+    "title": "Contact us",
+    "intro": "Questions about a piece, sizes or delivery? We're happy to help.",
+    "orderHint": "Already ordered? The quickest way to reach us is the chat on your order page.",
+    "email": "Email",
+    "phone": "Phone",
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "none": "Contact details will be available soon. For an order, use the chat on your order page."
+  },
+  "legal": {
+    "updated": "Last updated: {date}"
   }
 }

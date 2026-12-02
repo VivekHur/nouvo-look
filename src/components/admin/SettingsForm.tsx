@@ -5,7 +5,15 @@ import { useRef, useState } from "react";
 import { api, ApiClientError, errorMessage } from "@/lib/admin-api";
 import { Button, Card, ErrorBox, Field, inputCls } from "./ui";
 
-type Settings = { deliveryFee: number; soldVisibleDays: number; paymentQrUrl: string | null };
+type Settings = {
+  deliveryFee: number;
+  soldVisibleDays: number;
+  paymentQrUrl: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  instagramUrl: string | null;
+  facebookUrl: string | null;
+};
 
 export function SettingsForm({ settings }: { settings: Settings }) {
   const router = useRouter();
@@ -86,6 +94,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           </div>
         </form>
       </Card>
+      <ContactCard settings={settings} />
       <QrCard url={settings.paymentQrUrl} />
     </div>
   );
@@ -140,6 +149,68 @@ function QrCard({ url }: { url: string | null }) {
         }}
       />
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </Card>
+  );
+}
+
+function ContactCard({ settings }: { settings: Settings }) {
+  const router = useRouter();
+  const [f, setF] = useState({
+    contactEmail: settings.contactEmail ?? "",
+    contactPhone: settings.contactPhone ?? "",
+    instagramUrl: settings.instagramUrl ?? "",
+    facebookUrl: settings.facebookUrl ?? "",
+  });
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    setF({ ...f, [k]: e.target.value });
+    setSaved(false);
+  };
+  return (
+    <Card title="Contact details">
+      <p className="mb-4 text-sm text-muted">Shown on the shop's Contact page. Leave a field empty to hide it.</p>
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setError(null);
+          setProblems([]);
+          try {
+            await api("/api/v1/admin/settings", { method: "PATCH", body: f });
+            setSaved(true);
+            router.refresh();
+          } catch (err) {
+            setError(errorMessage(err));
+            if (err instanceof ApiClientError) setProblems(err.problems.filter((x) => x !== errorMessage(err)));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Email">
+            <input className={inputCls} type="email" value={f.contactEmail} onChange={set("contactEmail")} placeholder="hello@…" />
+          </Field>
+          <Field label="Phone / WhatsApp" hint="Customers get Call and WhatsApp buttons.">
+            <input className={inputCls} type="tel" value={f.contactPhone} onChange={set("contactPhone")} placeholder="+230 5…" />
+          </Field>
+          <Field label="Instagram page">
+            <input className={inputCls} type="url" value={f.instagramUrl} onChange={set("instagramUrl")} placeholder="https://instagram.com/…" />
+          </Field>
+          <Field label="Facebook page">
+            <input className={inputCls} type="url" value={f.facebookUrl} onChange={set("facebookUrl")} placeholder="https://facebook.com/…" />
+          </Field>
+        </div>
+        <ErrorBox message={error} problems={problems} />
+        <div className="flex items-center gap-2">
+          <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save contact details"}</Button>
+          {saved && !busy && <span className="text-sm text-emerald-700">Saved ✓</span>}
+        </div>
+      </form>
     </Card>
   );
 }

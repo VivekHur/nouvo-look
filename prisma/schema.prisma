@@ -34,6 +34,7 @@ model User {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   refreshTokens   RefreshToken[]
+  passwordResets  PasswordResetToken[]
   cart            Cart?
   orders          Order[]
 }
@@ -50,6 +51,19 @@ model RefreshToken {
   @@index([userId])
 }
 
+/// One-time "forgot password" links (customers only). Only the token hash is stored.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
 // ---------------------------------------------------------------- Settings
 
 model Setting {
@@ -57,8 +71,11 @@ model Setting {
   deliveryFee     Int      @default(100)
   soldVisibleDays Int      @default(2)
   paymentQrKey    String?
+  // Shown on the Contact page (empty = hidden)
   contactEmail    String?
   contactPhone    String?
+  instagramUrl    String?
+  facebookUrl     String?
   updatedAt       DateTime @updatedAt
 }
 

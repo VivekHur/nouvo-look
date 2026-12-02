@@ -13,7 +13,7 @@ const MU_CENTER: LatLng = { lat: -20.25, lng: 57.55 };
 // CSS pin instead of Leaflet's default image icons (which break with bundlers).
 const pin = L.divIcon({
   className: "",
-  html: '<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#b0605b;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>',
+  html: '<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;background:#a65853;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>',
   iconSize: [28, 28],
   iconAnchor: [14, 28],
 });

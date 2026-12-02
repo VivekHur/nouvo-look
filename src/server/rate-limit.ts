@@ -38,3 +38,6 @@ export const orderLimiter = createRateLimiter({ limit: 20, windowMs: 60 * 60_000
 
 // Chat: 30 messages per 10 minutes per IP and order.
 export const chatLimiter = createRateLimiter({ limit: 30, windowMs: 10 * 60_000 });
+
+// "Forgot password" requests: 5 per hour per IP.
+export const resetLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60_000 });

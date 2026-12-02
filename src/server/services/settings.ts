@@ -35,6 +35,24 @@ export function settingsDto(s: Awaited<ReturnType<typeof getSettings>>) {
     deliveryFee: s.deliveryFee,
     soldVisibleDays: s.soldVisibleDays,
     paymentQrUrl: s.paymentQrKey ? mediaUrl(s.paymentQrKey) : null,
+    contactEmail: s.contactEmail,
+    contactPhone: s.contactPhone,
+    instagramUrl: s.instagramUrl,
+    facebookUrl: s.facebookUrl,
     updatedAt: s.updatedAt,
+  };
+}
+
+/** Contact details for the public Contact page; WhatsApp link built from the phone (Mauritius +230). */
+export function publicContact(s: { contactEmail: string | null; contactPhone: string | null; instagramUrl: string | null; facebookUrl: string | null }) {
+  const digits = s.contactPhone?.replace(/\D/g, "") ?? "";
+  const intl = digits.length === 7 || digits.length === 8 ? `230${digits}` : digits;
+  return {
+    email: s.contactEmail,
+    phone: s.contactPhone,
+    phoneHref: s.contactPhone ? `tel:${s.contactPhone.replace(/[^\d+]/g, "")}` : null,
+    whatsappUrl: intl ? `https://wa.me/${intl}` : null,
+    instagramUrl: s.instagramUrl,
+    facebookUrl: s.facebookUrl,
   };
 }

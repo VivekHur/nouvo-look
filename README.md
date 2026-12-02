@@ -2,7 +2,7 @@
 
 An online shop for pre-loved women's clothing in Mauritius, in English and French. Every item is one-of-a-kind. Customers browse and order; the owner manages stock, orders and payments in the admin.
 
-> **Status:** Phase 6 of 7 (order chat between customers and the shop, with unread badges and email notifications).
+> **Status:** All 7 phases built. The shop is ready to test end to end and to go live (see “Going live”).
 >
 > Progress and test checklist: [docs/Nouvo-Look-Progress-and-Testing.docx](docs/Nouvo-Look-Progress-and-Testing.docx)
 
@@ -84,6 +84,39 @@ docker compose exec web npm run typecheck
 # After editing prisma/schema.prisma, create a migration:
 docker compose exec web npx prisma migrate dev --name describe-change
 ```
+
+## Going live
+
+The production setup builds an optimized version of the site (no hot reload) and runs it with the database. Mailpit is not included; emails go through a real email provider.
+
+**1. A server.** Any Linux server (VPS) with Docker and Docker Compose, e.g. 2 GB RAM. Point your domain (e.g. `nouvolook.mu`) at it.
+
+**2. HTTPS.** Put an HTTPS reverse proxy in front of port `WEB_PORT`, for example the one your host provides, or Caddy/Nginx with a free Let's Encrypt certificate. The site sets secure cookies automatically when `APP_URL` starts with `https://`.
+
+**3. `.env` on the server** (copy `.env.example` and fill in):
+
+| Variable | Production value |
+|---|---|
+| `APP_URL` | Your public address, e.g. `https://nouvolook.mu` (used in email links and photos) |
+| `POSTGRES_PASSWORD`, `JWT_SECRET` | New long random values (never reuse the development ones). **Don't change `JWT_SECRET` later**: it also secures customers' private order links. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Your real admin login |
+| `SEED_SAMPLE_DATA` | `false` (no sample products) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | From your email provider (e.g. Brevo, Mailgun, Amazon SES, or your domain's mail host). `MAIL_FROM` must be an address on a domain the provider has verified. |
+
+**4. Start it:**
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml logs -f web     # check it started
+```
+
+To update after pulling new code, run the same `up -d --build` command. Migrations run automatically on start.
+
+**5. After the first start:** log in at `/admin`, upload your payment QR code, set the delivery fee, fill in the contact details, and add categories and products. Then place a test order with Pay on delivery, check that the emails arrive, and cancel it.
+
+**6. Backups:** same commands as below, with `-f docker-compose.prod.yml` added after `docker compose`, and the volume names `thrift-site-prod_pgdata` / `thrift-site-prod_uploads`. Schedule them daily (e.g. with cron) and keep copies off the server.
+
+**Before going live, review** the policy texts in `src/content/legal.ts` (privacy, terms, returns; drafts in English and French).
 
 ## Backups
 

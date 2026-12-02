@@ -7,6 +7,7 @@ import { CheckoutInput } from "@/server/schemas/shop";
 import { cartOwnerFromRequest } from "@/server/services/cart";
 import { listCustomerOrders, placeOrder } from "@/server/services/orders";
 import { orderLink, sendOrderConfirmation } from "@/server/email/order-confirmation";
+import { sendNewOrderAlert } from "@/server/email/new-order-admin";
 import { formatOrderNumber } from "@/lib/money";
 
 /** Place an order from the cart. Guests get a private access token for their order page. */
@@ -27,6 +28,11 @@ export const POST = handler(async (req) => {
     await sendOrderConfirmation(order.id, accessToken);
   } catch (e) {
     console.error(`[email] Order confirmation for ${formatOrderNumber(order.number)} failed`, e);
+  }
+  try {
+    await sendNewOrderAlert(order.id);
+  } catch (e) {
+    console.error(`[email] New order alert for ${formatOrderNumber(order.number)} failed`, e);
   }
 
   return NextResponse.json(

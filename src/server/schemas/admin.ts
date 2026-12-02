@@ -173,10 +173,42 @@ export const BatchInput = z
 
 // ------------------------------------------------------------------ Settings
 
+const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
+const socialUrl = (hosts: string[]) =>
+  z.preprocess(
+    emptyToNull,
+    z
+      .string()
+      .trim()
+      .url()
+      .max(200)
+      .refine((u) => {
+        try {
+          const url = new URL(u);
+          return url.protocol === "https:" && hosts.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
+        } catch {
+          return false;
+        }
+      }, `Use a link starting with https:// on ${hosts[0]}`)
+      .nullable(),
+  );
+
 export const SettingsPatch = z
   .object({
     deliveryFee: z.number().int().min(0).max(100_000),
     soldVisibleDays: z.number().int().min(0).max(365),
+    contactEmail: z.preprocess(emptyToNull, z.string().trim().email("Enter a valid email").max(254).nullable()),
+    contactPhone: z.preprocess(
+      emptyToNull,
+      z
+        .string()
+        .trim()
+        .max(30)
+        .refine((v) => /^\+?[\d\s().-]+$/.test(v) && /^\d{7,15}$/.test(v.replace(/\D/g, "")), "Enter a valid phone number")
+        .nullable(),
+    ),
+    instagramUrl: socialUrl(["instagram.com"]),
+    facebookUrl: socialUrl(["facebook.com", "fb.com"]),
   })
   .partial()
   .openapi("SettingsPatch");

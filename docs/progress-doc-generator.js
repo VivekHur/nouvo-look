@@ -303,20 +303,38 @@ const phases = [
       ["Send a message with line breaks; try sending an empty message", "Line breaks are kept; an empty message can't be sent."],
     ],
   },
-];
-
-const planned = [
   {
     title: "Phase 7: Polish, emails, policy pages, performance",
-    status: "Next",
-    scope: [
-      "Privacy policy, Terms, Returns policy (all sales final) and Contact pages, in English and French, linked from the footer. The texts will be drafts for you to review.",
-      "Contact details (email, phone…) editable in Settings, shown on the Contact page.",
-      "Email polish (and any extra emails you confirm, see the questions at the end).",
-      "Performance check on a phone (image loading, caching), an accessibility check, and production setup notes (hosting, real email sending).",
+    status: "Done",
+    built: [
+      "**Policy pages** in English and French: Privacy policy (essential cookies only, no tracking, your rights under the Mauritius Data Protection Act 2017), Terms of sale, Returns policy (all sales final). **These are drafts: please review them** (text in src/content/legal.ts).",
+      "**Contact page** in both languages, showing what you fill in under Settings › Contact details: email, phone (Call and WhatsApp buttons), Instagram and Facebook. Empty fields are hidden.",
+      "**New footer** with links to Contact, Returns, Terms, Privacy, Cart and My account.",
+      "**Order status emails** to the customer, in their language, when you mark an order Paid, Out for delivery, Completed (a short thank-you) or Cancelled. Each is sent only once, even if you switch a status back and forth.",
+      "**New order alert** to you: order number, items, customer, phone, address, map pin link, payment method, total, and a button to open it in the admin.",
+      "**Forgot password** for customer accounts: a link by email, valid 1 hour, single use. Using it logs the customer out of other devices. It never reveals whether an email has an account.",
+      "All emails share one look (logo, rounded card, footer).",
+      "**Production setup:** an optimized production build (Dockerfile.prod + docker-compose.prod.yml) and a README “Going live” section (server, HTTPS, .env values, email provider, backups).",
+      "**Speed and accessibility** (Lighthouse, production build, mobile): shop 89–97, product 93, contact 90, cart 97 for performance; accessibility 100 and best practices 100 everywhere. The rose colour was darkened very slightly so white text on it is easy to read.",
+      "Site icon (browser tab) and robots.txt, so search engines skip the admin and private pages.",
+    ],
+    tests: [
+      ["Open the footer links (Contact, Returns, Terms, Privacy) in English and French", "Each page opens in the right language."],
+      ["Read the three policy pages", "Content is right for your shop (note changes in Comments)."],
+      ["Admin › Settings › Contact details: enter your email, phone, Instagram and Facebook; save", "Saved. A wrong email or a non-https link is refused."],
+      ["Open the Contact page", "Your details show, with working Call, WhatsApp, Instagram and Facebook buttons."],
+      ["Place an order (Mailpit open at http://localhost:8026)", "The customer gets the confirmation; you get “New order NL-… · Rs … · …”."],
+      ["Mark the order Paid, then Out for delivery, then Completed", "The customer gets one email for each step (in French for French orders)."],
+      ["Cancel another order", "The customer gets a cancellation email."],
+      ["Log in page › **Forgot password?** › enter a customer email", "“If an account exists…” message; a reset email in Mailpit."],
+      ["Open the reset link, set a new password, then log in", "The new password works; the old one doesn't; the link can't be used twice."],
+      ["Look at the browser tab", "The Nouvo Look “N” icon shows."],
+      ["Optional: follow README “Going live” on a test server", "The site runs in production mode with real emails."],
     ],
   },
 ];
+
+const planned = [];
 
 // Requirements check: [requirement, phase, status, note]
 const req = [
@@ -347,7 +365,7 @@ const req = [
   ["Conditions: New with tags, Like new, Good, Fair", "2", "Done", ""],
   ["All sales final, shown on product pages and checkout", "3, 4", "Done", "Also in cart and email"],
   ["English and French with switcher", "3", "Done", ""],
-  ["All site text in both languages (menus, buttons, emails, policy pages)", "3, 4 / 7", "Partly", "Menus, buttons, emails done; policy pages: Phase 7"],
+  ["All site text in both languages (menus, buttons, emails, policy pages)", "3, 4, 7", "Done", "Admin is English only (your choice)"],
   ["Product title/description: English required, French optional with fallback", "2, 3", "Done", ""],
   ["Admin", null],
   ["Secure admin login, single admin from .env/seed", "1", "Done", "Admin screens are English only (your choice)"],
@@ -381,26 +399,23 @@ const req = [
   ["Chat API", "6", "Done", ""],
   ["OpenAPI documentation", "1–6", "Done", "/api/docs"],
   ["Design and performance", null],
-  ["Mobile-first, feminine but modern, lots of white space", "3–5", "Done", "Final polish in Phase 7"],
+  ["Mobile-first, feminine but modern, lots of white space", "3–7", "Done", ""],
   ["Photos: WebP, max width, thumbnails, strip EXIF/GPS, limit size and type", "2", "Done", ""],
-  ["Fast loading", "3 / 7", "Partly", "Optimised photos, lazy loading; full check in Phase 7"],
+  ["Fast loading", "3, 7", "Done", "Lighthouse mobile: 89–97; accessibility 100"],
   ["Quality", null],
   ["Validate all inputs; protect admin; prices computed on the server", "1–6", "Done", ""],
-  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–6", "Done", "161 tests"],
+  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–7", "Done", "169 tests"],
   ["Mailpit in Docker", "1", "Done", ""],
   ["Seed script with sample categories and products", "2", "Done", ""],
-  ["Privacy, terms, returns, contact pages in both languages", "7", "Phase 7", ""],
+  ["Privacy, terms, returns, contact pages in both languages", "7", "Done", "Policy texts are drafts: please review"],
   ["README: run locally, back up database and photos", "1", "Done", ""],
 ];
 
 const questions = [
-  ["Order status emails", "Should customers get an email when you mark their order Paid, Out for delivery, Completed or Cancelled? The plan lists these for Phase 7, but your brief doesn't ask for them explicitly."],
-  ["New order alert for you", "Should you get an email when a new order arrives? It isn't in the brief; today you see new orders on the dashboard."],
-  ["Customer “forgot password”", "Not in the brief. Right now a customer who forgets their password can't reset it, though they can still order as a guest. I can add a reset-by-email link in Phase 7."],
-  ["Contact page details", "Which details should the Contact page show: email, phone, WhatsApp, Instagram/Facebook, address?"],
-  ["Policy texts", "I'll write draft privacy, terms and returns texts in both languages. Please review them, ideally against the Mauritius Data Protection Act 2017."],
+  ["Policy texts", "The privacy, terms and returns texts are drafts in both languages. Please review them, ideally against the Mauritius Data Protection Act 2017. Check in particular the returns exception for a wrong item delivered, and the cancellation reasons."],
+  ["Business details", "Should the policy pages show a legal business name or registration number (BRN)? None is shown today."],
   ["Windows / WSL2", "Everything was built and tested on Linux. Please run it once on Windows with WSL2 (keep the project inside the WSL filesystem)."],
-  ["Hosting and real emails", "Still open: where the site will be hosted, and which email service will send real emails (Phase 7)."],
+  ["Hosting and real emails", "Still open: which server will host the site and which email provider sends real emails. The README “Going live” section explains the setup."],
 ];
 
 const decisions = [
@@ -413,6 +428,11 @@ const decisions = [
   ["Admin language", "English only", "You"],
   ["GitHub repository", "Public: github.com/VivekHur/nouvo-look; this document is committed too", "You"],
   ["Chat emails", "Both sides; at most one email per order every 15 minutes; none while the other person is on the chat", "You"],
+  ["Order status emails", "Paid, Out for delivery, Completed and Cancelled; each sent once", "You"],
+  ["New order alert", "Email to you for every website order", "You"],
+  ["Forgot password", "Email link, 1 hour, single use; customers only", "You"],
+  ["Contact page", "Email, phone/WhatsApp, Instagram/Facebook, edited in Settings", "You"],
+  ["Co-author lines", "No Claude co-author in commits from Phase 6 on; older commits left as they are", "You"],
   ["Order links", "Calculated from the order and the secret key (so emails can include them); changing JWT_SECRET breaks old links", "Me (please confirm)"],
   ["Releasing the last item of an order", "Refused: cancel the order instead", "Me (please confirm)"],
   ["Offline sale price", "Can't be higher than the listed price", "Me (please confirm)"],
@@ -430,7 +450,7 @@ children.push(
   new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 600, after: 120 }, children: [new TextRun({ text: "Nouvo Look", font: "Georgia", size: 64, color: INK })] }),
   new Paragraph({ spacing: { after: 360 }, children: [new TextRun({ text: "Build progress and test checklist", font: FONT, size: 32, color: ROSE })] }),
   runs([{ text: "Date: ", bold: true }, "30 November 2026"]),
-  runs([{ text: "Status: ", bold: true }, "Phases 1–6 done, Phase 7 next"]),
+  runs([{ text: "Status: ", bold: true }, "All 7 phases done. Ready for your testing and for going live."]),
   new Paragraph({
     spacing: { after: 100 },
     children: [
@@ -494,7 +514,7 @@ const done = req.filter((r) => r[1] !== null && r[2].startsWith("Done")).length;
 const total = req.filter((r) => r[1] !== null).length;
 children.push(
   space(),
-  runs([{ text: "Result: ", bold: true }, `${done} of ${total} points done. The rest are the policy pages and the final performance check (Phase 7). Nothing from the brief is missing from the plan.`]),
+  runs([{ text: "Result: ", bold: true }, done === total ? `All ${total} points from your brief are done.` : `${done} of ${total} points done.`]),
   pageBreak(),
 );
 

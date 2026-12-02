@@ -18,7 +18,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - [x] Phase 4: cart, checkout (QR / pay on delivery, map pin), reservation, confirmation email, customer accounts
 - [x] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
 - [x] Phase 6: order chat (polling), unread indicators, chat emails
-- [ ] Phase 7: polish, emails, policy pages, performance
+- [x] Phase 7: policy and contact pages, status / new-order / password-reset emails, production setup, performance and accessibility
 
 ## Stack
 - **Next.js 16** (App Router, Turbopack) + **TypeScript** + **Tailwind CSS v4**. A single app serves both the web UI and the REST API.
@@ -100,6 +100,20 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
   - Emails (`src/server/email/chat-notification.ts`) go to the other side: the customer in their order language with a link to `#chat`, the admin in English. At most one per order per 15 min (`adminNotifiedAt` / `customerNotifiedAt`, claimed atomically), and none if the recipient read the chat in the last 60 s (they're on it).
 - **Order links**: the token is `HMAC-SHA256(JWT_SECRET, "order-link:" + orderId)` (`src/server/auth/order-link.ts`), so any email can include the link. Only its hash is stored. Changing JWT_SECRET invalidates existing order links.
 - `docs/Nouvo-Look-Progress-and-Testing.docx`: phase-by-phase summary, test checklists with checkboxes, and a check against the original brief. Regenerate with `docs/progress-doc-generator.js` (needs the `docx` npm package, not a project dependency). Update it at the end of each phase.
+- **Emails** all use `src/server/email/layout.ts`:
+  - order confirmation, chat, and order status (`order-status.ts`: PAID, OUT_FOR_DELIVERY, COMPLETED, CANCELLED in the customer's language, sent only the first time an order reaches a status)
+  - new-order alert to the admin (`new-order-admin.ts`)
+  - password reset (`password-reset.ts`).
+
+  All are best-effort: failures are logged and never block the action.
+- **Forgot password** (customers only; the admin resets via .env):
+  - `POST /api/v1/auth/password/forgot` always answers 202 (no account leak) and is rate-limited to 5 per hour per IP.
+  - `POST /api/v1/auth/password/reset` takes a single-use token valid 1 hour. Requesting a new link invalidates older ones. A reset revokes all the customer's sessions.
+  - Pages: `/[locale]/account/forgot`, `/[locale]/account/reset?token=`.
+- **Policy pages** `/[locale]/privacy|terms|returns`: content in `src/content/legal.ts` (EN/FR drafts for the owner to review; a test checks that both have the same structure). **Contact page** `/[locale]/contact` shows Settings contact fields (email, phone with Call/WhatsApp, Instagram/Facebook https links on those domains); empty fields are hidden. The footer links all of them.
+- `src/app/icon.svg` (favicon); `src/app/robots.ts` disallows the admin, the API, and the cart, checkout, account and order pages.
+- **Production**: `Dockerfile.prod` + `docker-compose.prod.yml` (project `thrift-site-prod`, no Mailpit, `restart: unless-stopped`, `docker/entrypoint.prod.sh` runs migrate + seed, then `next start`). HTTPS goes in a reverse proxy in front. See README "Going live".
+- Lighthouse (production build, mobile): shop performance 89–97, product 93, contact 90, cart 97; accessibility 100; best practices 100. `rose-600` is `#a65853` (5.07:1 with white text); don't lighten it.
 - Admin UI: server components read through services; client components (`src/components/admin/*`) change data through the API using `src/lib/admin-api.ts` (which refreshes the session automatically on a 401).
 - `src/proxy.ts`: Next 16 "proxy" (formerly middleware). It guards `/admin/*` (redirect to login, or silent refresh via `/admin/session/refresh`) and `/api/v1/admin/*` (401/403). Route handlers re-check with `requireAdmin()`.
 - Import `z` from `@/server/http/zod` in API schemas, so `.openapi()` is available.

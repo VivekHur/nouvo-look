@@ -12,7 +12,7 @@
   --color-blush-100: #f9eceb;
   --color-blush-200: #f2d7d5;
   --color-blush-400: #dea7a3;
-  --color-rose-600: #b0605b;
+  --color-rose-600: #a65853; /* 5.1:1 contrast with white text (WCAG AA) */
   --color-rose-700: #934b47;
 }
 

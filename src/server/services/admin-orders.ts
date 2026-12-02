@@ -5,6 +5,7 @@ import { z } from "@/server/http/zod";
 import { mediaUrl } from "@/server/storage";
 import { formatOrderNumber } from "@/lib/money";
 import { adminUnreadByOrder } from "./chat";
+import { sendOrderStatusEmail } from "@/server/email/order-status";
 
 /**
  * Orders as the admin manages them.
@@ -138,6 +139,7 @@ export function allowedNextStatuses(current: OrderStatus, hasSoldItems: boolean)
 
 export async function setOrderStatus(id: string, status: OrderStatus) {
   const now = new Date();
+  let firstTime = false; // email the customer only the first time an order reaches a status
   await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id }, include: { items: true } });
     if (!order) throw new ApiError(404, "NOT_FOUND", "Order not found");
@@ -145,6 +147,11 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
     if (!OPEN_STATUSES.includes(order.status)) {
       throw new ApiError(409, "CONFLICT", `This order is ${order.status === "COMPLETED" ? "completed" : "cancelled"} and can't be changed any more.`);
     }
+    firstTime =
+      (status === "PAID" && !order.paidAt) ||
+      (status === "OUT_FOR_DELIVERY" && !order.outForDeliveryAt) ||
+      status === "COMPLETED" ||
+      status === "CANCELLED";
     const active = order.items.filter((i) => i.state === "ACTIVE");
     const activeProductIds = active.map((i) => i.productId).filter((x): x is string => !!x);
 
@@ -179,6 +186,13 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
         break;
     }
   });
+  if (firstTime) {
+    try {
+      await sendOrderStatusEmail(id, status);
+    } catch (e) {
+      console.error("[email] Status email failed", e);
+    }
+  }
   return getAdminOrder(id, { markViewed: false });
 }
 

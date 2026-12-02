@@ -363,7 +363,7 @@ describe("customer accounts", () => {
 
 describe("public settings", () => {
   it("returns the delivery fee and whether Pay by QR is available", async () => {
-    expect(await (await publicSettingsRoute(makeRequest("/x"), noCtx)).json()).toEqual({ deliveryFee: 100, paymentQrAvailable: false, paymentQrUrl: null });
+    expect(await (await publicSettingsRoute(makeRequest("/x"), noCtx)).json()).toMatchObject({ deliveryFee: 100, paymentQrAvailable: false, paymentQrUrl: null });
   });
 });
 

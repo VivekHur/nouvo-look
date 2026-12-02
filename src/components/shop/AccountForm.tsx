@@ -74,6 +74,13 @@ export function AccountForm({ mode, next }: { mode: "login" | "register"; next: 
         />
         {mode === "register" && <span className="mt-1 block text-xs text-muted">{t("passwordHint")}</span>}
       </label>
+      {mode === "login" && (
+        <p className="-mt-2 text-right text-sm">
+          <Link href="/account/forgot" className="text-muted underline underline-offset-2 hover:text-ink">
+            {t("forgot")}
+          </Link>
+        </p>
+      )}
       {error && (
         <div role="alert" className="rounded-xl bg-blush-100 px-4 py-3 text-sm text-rose-700">
           {error.map((m) => (
