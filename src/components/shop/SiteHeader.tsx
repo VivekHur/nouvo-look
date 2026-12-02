@@ -5,7 +5,7 @@ import { countCustomerUnread } from "@/server/services/orders";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SearchToggle } from "./SearchToggle";
 import { CartButton } from "./cart/CartDrawerProvider";
-import { Mascot } from "./Mascot";
+import { Mimi } from "./mimi/Mimi";
 
 export async function SiteHeader() {
   const [t, claims] = await Promise.all([getTranslations("nav"), getSessionClaims()]);
@@ -15,10 +15,10 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-line/70 bg-white/90 backdrop-blur">
       <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:h-16">
         <div className="flex min-w-0 flex-1 items-center self-stretch">
-          <Link href="/" className="shrink-0 font-display text-[1.6rem] font-medium leading-none tracking-wide sm:text-3xl">
+          <Link href="/" className="shrink-0 font-display text-[1.45rem] font-medium leading-none tracking-wide sm:text-3xl">
             Nouvo Look
           </Link>
-          <Mascot />
+          <Mimi />
         </div>
         <div className="flex items-center">
           <SearchToggle label={t("search")} placeholder={t("searchPlaceholder")} closeLabel={t("closeSearch")} />

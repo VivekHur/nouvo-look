@@ -163,11 +163,17 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
   - On `lg+` the page wrapper gets `lg:mr-[360px]` (pushes content left), and open/closed is remembered in localStorage (`nl_cart_drawer`). Below `lg` the drawer is an overlay with a backdrop.
   - The drawer and the floating bag button are hidden on /cart and /checkout. The header cart icon is still a real `/cart` link (works without JS).
 - **Quick add** (`QuickAddButton`): rendered beside the card's `<Link>`, never inside it, and only for AVAILABLE items. The shop page passes `inCart` from one cartItem query. `AddToCartButton` (product page) uses the same `add()`.
-- **Mascot** (`src/components/shop/Mascot.tsx`): "Mimi", an inline SVG + CSS (no library) in the header's free space beside the logo.
-  - A requestAnimationFrame loop handles walking and idling. Her pupils follow the pointer; she hops toward clicks, waves with a random `mascot.line*` bubble when clicked, and cheers on `nl:cart-added`.
-  - Keyframes are in `globals.css` under `prefers-reduced-motion: no-preference`. With reduced motion the loop doesn't run.
-  - On phones she's smaller (26px wide), and the header icon buttons are 36px wide there to make room.
-- Vitest: `server.deps.inline: ["next-intl"]` is needed (its ESM build imports `next/server` without an extension).
+- **Mimi, the mascot** (`src/components/shop/mimi/`, CSS + SVG and the Web Animations API, no library):
+  - `MimiFigure` draws her by pose name (`stand walk wave cheer peek jump pull sleep pose tryon`). It's a **stand-in** styled after the owner's reference `chibbigirl.avif` (pigtails, round sunglasses, white tee, denim overalls). The owner will supply transparent PNG poses; `MimiFigure` then renders `/mimi/<pose>.webp` instead, and the behaviours stay the same. `chibbigirl.avif` itself is not committed.
+  - `Mimi` (in the header): a requestAnimationFrame loop for walk and idle, pupils follow the pointer, hops toward clicks, waves with a random `mascot.line*` bubble when clicked, cheers on `nl:cart-added`. Size: 40×56 on `sm+`, 32×45 on phones (the logo is 1.45rem on phones to make room).
+  - **Computer only** (`(min-width:1024px) and (hover:hover) and (pointer:fine)`): naps after 25 s without pointer, key or scroll activity. Every 18–35 s (first after 9–16 s), if the page is visible, nobody is typing and the phone-style drawer isn't open, she has an adventure (`adventures.tsx`):
+    - peek from behind an available photo with puppy eyes (rendered behind the photo, which is `z-[1]`, with hands in front; clicking her opens the product)
+    - hop across 2–3 photos
+    - try on a piece (holds a mini copy of the photo, then cheers)
+    - pull the floating cart tab (`[data-cart-tab]`)
+    - a sunglasses pose
+  - Cards opt in with `data-mimi-card`, `data-available` and `data-mimi-img`. In development, `window.__mimi("peek" | "hop" | "tryon" | "pull" | "pose")` starts one on demand.
+  - With reduced motion none of this runs. Headless Chrome reports no mouse, so to test the computer-only parts start it with `--blink-settings=primaryHoverType=2,primaryPointerType=4,availableHoverTypes=2,availablePointerTypes=4`.
 - Seed: default categories are added when none exist. With `SEED_SAMPLE_DATA=true` (demo sites only), `prisma/sample-data.ts` uses the real services:
   - On an empty shop it adds 13 sample products with free Unsplash photos (`prisma/sample-photos/`, credits in `CREDITS.md`) plus a sample batch with placeholder drafts.
   - If the shop still holds the old placeholder samples (matched by `LEGACY_SAMPLE_TITLES`), it soft-deletes them and adds the photo samples once. This is how the Render demo upgrades.

@@ -190,6 +190,7 @@ function FloatingCartButton() {
     <button
       type="button"
       onClick={open}
+      data-cart-tab
       aria-label={t("show", { count })}
       className="nl-float-in fixed bottom-5 right-4 z-30 flex items-center gap-2 rounded-full bg-ink py-3 pl-4 pr-5 text-sm font-medium text-white shadow-lg shadow-ink/20 transition hover:bg-rose-700 lg:bottom-auto lg:right-0 lg:top-1/2 lg:-translate-y-1/2 lg:rounded-r-none lg:py-4 lg:pl-4 lg:pr-3"
     >

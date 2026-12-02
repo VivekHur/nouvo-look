@@ -19,9 +19,9 @@ export function ProductCard({ item, locale, priority = false, from, inCart = fal
   const unavailable = item.status !== "AVAILABLE";
   const href = `/product/${item.slug}${from ? `?from=${encodeURIComponent(from)}` : ""}`;
   return (
-    <div className="relative">
+    <div className="relative" data-mimi-card data-available={item.status === "AVAILABLE" ? "1" : undefined}>
       <Link href={href} className="group block">
-        <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-blush-50 transition-shadow duration-300 group-hover:shadow-lg group-hover:shadow-ink/10 motion-reduce:transition-none">
+        <div data-mimi-img className="relative z-[1] aspect-[3/4] overflow-hidden rounded-2xl bg-blush-50 transition-shadow duration-300 group-hover:shadow-lg group-hover:shadow-ink/10 motion-reduce:transition-none">
           {item.image && (
             <img
               src={item.image.thumbUrl}
