@@ -138,6 +138,16 @@ Free-tier limits:
 
 Upgrading the web service and the database to paid plans in the Render dashboard removes these limits.
 
+## Festive themes
+
+In the admin, **Themes** switches the shop into a festive look: Christmas, Valentine's Day, Diwali or Chinese New Year. A theme brings:
+- an animated banner with your message (English and French, optional link)
+- theme colours
+- light decorations (snow, hearts, sparkles, lanterns)
+- a costume for Mimi
+
+Choose **Automatic** to let each theme run during its dates, **Off** for none, or force one theme now. Christmas (1–26 Dec) and Valentine's (7–14 Feb) come with dates already set. Diwali and Chinese New Year change every year, so set their dates yourself.
+
 ## Backups
 
 The data lives in two Docker volumes: **`thrift-site_pgdata`** (database) and **`thrift-site_uploads`** (photos). Back up both.

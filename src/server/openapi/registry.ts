@@ -1,4 +1,5 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31 } from "@asteasolutions/zod-to-openapi";
+import { THEME_KEYS, THEME_MODES } from "@/lib/themes";
 import { z } from "@/server/http/zod";
 import { AuthResponse, LoginBody, RefreshBody, UserSchema } from "@/server/auth/schemas";
 import {
@@ -11,6 +12,8 @@ import {
   ProductPatch,
   SellInput,
   SettingsPatch,
+  ThemeInput,
+  ThemeModeInput,
 } from "@/server/schemas/admin";
 import { CartItemInput, CheckoutInput, RegisterBody } from "@/server/schemas/shop";
 import { OrderNotesInput, OrderStatusInput } from "@/server/services/admin-orders";
@@ -296,6 +299,22 @@ export function buildOpenApiDocument() {
     responses: { 200: ok(z.object({ deliveryFee: z.number(), paymentQrAvailable: z.boolean(), paymentQrUrl: z.string().nullable() })) },
   });
 
+  const ActiveThemeSchema = z
+    .object({
+      key: z.enum(THEME_KEYS),
+      slug: z.string(),
+      banner: z.object({ text: z.string(), url: z.string().nullable() }).nullable(),
+    })
+    .nullable()
+    .openapi("ActiveTheme");
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/theme",
+    tags: ["Shop"],
+    summary: "Festive theme showing now (null when none), banner in the language from ?locale= or Accept-Language",
+    responses: { 200: ok(z.object({ theme: ActiveThemeSchema })) },
+  });
+
   // ---------------------------------------------------------------- Admin catalogue
   const adminSec: Record<string, string[]>[] = [{ bearerAuth: [] }, { cookieAuth: [] }];
   const adminErr = { 401: err("Not logged in"), 403: err("Not an admin") };
@@ -406,6 +425,27 @@ export function buildOpenApiDocument() {
   path("post", "/api/v1/admin/batches/{id}/photos", "Bulk upload: one photo → one draft product with the batch defaults", {
     request: { params: idParam, ...fileBody },
     responses: { 201: ok(AdminProduct, "Draft created"), 422: err("Not a supported image"), ...adminErr },
+  });
+
+  const ThemeRow = z.object({
+    key: z.enum(THEME_KEYS),
+    name: z.string(),
+    bannerEn: z.string(),
+    bannerFr: z.string(),
+    bannerUrl: z.string().nullable(),
+    startDay: z.string().nullable(),
+    endDay: z.string().nullable(),
+    inDates: z.boolean(),
+  });
+  const ThemesOverview = registry.register(
+    "AdminThemes",
+    z.object({ mode: z.enum(THEME_MODES), showingNow: z.enum(THEME_KEYS).nullable(), themes: z.array(ThemeRow) }),
+  );
+  path("get", "/api/v1/admin/themes", "Festive themes: mode, theme showing now, each theme's banner and dates", { responses: { 200: ok(ThemesOverview), ...adminErr } });
+  path("patch", "/api/v1/admin/themes", "Set the theme mode (AUTO by dates, OFF, or force a theme)", { request: jsonBody(ThemeModeInput), responses: { 200: ok(ThemesOverview), 422: err("Validation error"), ...adminErr } });
+  path("put", "/api/v1/admin/themes/{key}", "Update a theme's banner (EN/FR, link) and dates (Mauritius days, end included)", {
+    request: { params: z.object({ key: z.enum(THEME_KEYS) }), ...jsonBody(ThemeInput) },
+    responses: { 200: ok(ThemeRow), 404: err("Unknown theme"), 422: err("Validation error"), ...adminErr },
   });
 
   path("get", "/api/v1/admin/settings", "Get settings", { responses: { 200: ok(Settings), ...adminErr } });

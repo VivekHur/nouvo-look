@@ -8,6 +8,10 @@ import { SiteFooter } from "@/components/shop/SiteFooter";
 import { CartDrawerProvider } from "@/components/shop/cart/CartDrawerProvider";
 import { getSessionCartOwner } from "@/server/auth/session";
 import { cartCount } from "@/server/services/cart";
+import { activeTheme } from "@/server/services/themes";
+import { ThemeSlugProvider } from "@/components/shop/theme/ThemeContext";
+import { ThemeBanner } from "@/components/shop/theme/ThemeBanner";
+import { ThemeDecorations } from "@/components/shop/theme/ThemeDecorations";
 import { fontVars } from "../fonts";
 import "../globals.css";
 
@@ -34,17 +38,21 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const count = await cartCount(await getSessionCartOwner());
+  const [count, theme] = await Promise.all([getSessionCartOwner().then(cartCount), activeTheme(locale)]);
 
   return (
-    <html lang={locale} className={fontVars}>
+    <html lang={locale} className={fontVars} data-theme={theme?.slug}>
       <body className="font-sans antialiased">
         <NextIntlClientProvider>
-          <CartDrawerProvider count={count}>
-            <SiteHeader />
-            <main className="flex-1">{children}</main>
-            <SiteFooter />
-          </CartDrawerProvider>
+          <ThemeSlugProvider slug={theme?.slug ?? null}>
+            <CartDrawerProvider count={count}>
+              {theme && <ThemeBanner theme={theme} />}
+              <SiteHeader />
+              <main className="flex-1">{children}</main>
+              <SiteFooter />
+            </CartDrawerProvider>
+            <ThemeDecorations />
+          </ThemeSlugProvider>
         </NextIntlClientProvider>
       </body>
     </html>

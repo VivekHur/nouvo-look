@@ -363,6 +363,28 @@ const phases = [
   },
 ];
 
+phases.push({
+  title: "Festive themes",
+  status: "Done",
+  built: [
+    "**New Themes page in the admin** with four ready-made themes: **Christmas** (red and green, falling snow, twinkling lights under the header, Mimi in a Santa hat), **Valentine's Day** (pinks, floating hearts, heart garland, heart clip), **Diwali** (gold and orange, sparkles, little lamps, marigold) and **Chinese New Year** (red and gold, swaying lanterns, gold sparkles, red bow).",
+    "Each theme has an **animated banner** above the header with your own message in English and French (French can be left empty) and an optional link, for example to the sale items. A live preview shows under the form.",
+    "**Dates or by hand:** “Automatic” runs each theme during its dates; “Off” shows none; or force one theme right now. Christmas (1–26 Dec) and Valentine's (7–14 Feb) come with dates set; Diwali and Chinese New Year change every year, so you set them.",
+    "Colours are designed so text stays easy to read; decorations never block buttons, are lighter on phones and stop with “reduce motion”. The admin itself never changes colour.",
+    "Since today is in the Christmas dates, **Christmas shows on the shop now** (switch to “Off” on the Themes page if you'd rather not).",
+  ],
+  tests: [
+    ["Admin › Themes", "Four themes; “Showing now: 🎄 Christmas” (during 1–26 Dec)."],
+    ["Change the Christmas banner text and link (e.g. /?sale=1), Save, open the shop", "The new message shows in the banner; clicking it opens the sale items."],
+    ["Switch the shop to French", "The French banner shows (or the English one if French is empty)."],
+    ["Pick “Show Valentine's Day now”, then open the shop", "Pink colours, floating hearts, heart garland, Mimi with a heart clip."],
+    ["Try Diwali and Chinese New Year the same way", "Each has its own colours, decorations and Mimi accessory."],
+    ["Set an end date before the start date, or a link like “javascript:…”, and Save", "Refused with a clear message."],
+    ["Pick “Off”", "The shop goes back to its normal look."],
+    ["Pick “Automatic” again", "The theme whose dates include today shows (Christmas in December)."],
+  ],
+});
+
 const planned = [];
 
 // Requirements check: [requirement, phase, status, note]
@@ -433,7 +455,7 @@ const req = [
   ["Fast loading", "3, 7", "Done", "Lighthouse mobile: 89–97; accessibility 100"],
   ["Quality", null],
   ["Validate all inputs; protect admin; prices computed on the server", "1–6", "Done", ""],
-  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–7", "Done", "176 tests"],
+  ["Automated tests: pricing, discounts, delivery fee, totals, reservation", "2–7", "Done", "182 tests"],
   ["Mailpit in Docker", "1", "Done", ""],
   ["Seed script with sample categories and products", "2", "Done", ""],
   ["Privacy, terms, returns, contact pages in both languages", "7", "Done", "Policy texts are drafts: please review"],

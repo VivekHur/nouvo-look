@@ -23,10 +23,12 @@ type Props = {
   className?: string;
   /** Photo she holds against herself in the "tryon" pose. */
   holding?: string | null;
+  /** Festive costume (theme slug). */
+  costume?: "christmas" | "valentine" | "diwali" | "cny" | null;
 };
 
 /** The pupil highlights group is exposed so the header Mimi can follow the pointer. */
-export const MimiFigure = forwardRef<SVGGElement, Props>(function MimiFigure({ pose, facing = 1, className = "", holding }, pupilsRef) {
+export const MimiFigure = forwardRef<SVGGElement, Props>(function MimiFigure({ pose, facing = 1, className = "", holding, costume }, pupilsRef) {
   const clipId = useId();
   const glassesOnEyes = pose === "pose";
   const eyesClosed = pose === "sleep";
@@ -92,13 +94,14 @@ export const MimiFigure = forwardRef<SVGGElement, Props>(function MimiFigure({ p
       ) : (
         <path d="M18.8 25.4q1.2 1 2.4 0" stroke="#a65853" strokeWidth="0.8" fill="none" strokeLinecap="round" />
       )}
-      {/* round sunglasses: on her head, or on her eyes when posing */}
-      <g transform={glassesOnEyes ? "translate(0 11.6)" : undefined}>
+      {/* round sunglasses: on her head, or on her eyes when posing (the Santa hat replaces them on her head) */}
+      <g transform={glassesOnEyes ? "translate(0 11.6)" : undefined} display={costume === "christmas" && !glassesOnEyes ? "none" : undefined}>
         <circle cx="15.4" cy="9.2" r="3.3" fill="#1d1a1c" />
         <circle cx="24.6" cy="9.2" r="3.3" fill="#1d1a1c" />
         <path d="M18.7 9.1h2.6" stroke="#1d1a1c" strokeWidth="0.8" />
         <path d="M13.8 7.9q1-1 2.2-1.1M23 7.9q1-1 2.2-1.1" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="0.6" fill="none" strokeLinecap="round" />
       </g>
+      {costume && <Costume kind={costume} />}
     </g>
   );
 
@@ -173,5 +176,36 @@ export function MimiHands({ className = "" }: { className?: string }) {
         <path d="M10.4 3v2M12.6 3v2M27.4 3v2M29.6 3v2" />
       </g>
     </svg>
+  );
+}
+
+/** Festive accessories, drawn on her head. */
+function Costume({ kind }: { kind: "christmas" | "valentine" | "diwali" | "cny" }) {
+  if (kind === "christmas")
+    return (
+      <g>
+        <path d="M8.4 11.6Q10.6 2.2 21.6 2.2q8.2.2 13.8 6.4l-2.2 1.8q-3.4-3-6.8-2.6 2.8 2 5 5.8z" fill="#c62828" />
+        <path d="M14 5.6q4-2.4 9-2" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1" fill="none" strokeLinecap="round" />
+        <rect x="7.4" y="10.2" width="25.2" height="3.6" rx="1.8" fill="#ffffff" />
+        <circle cx="35.6" cy="9.4" r="2.3" fill="#ffffff" />
+      </g>
+    );
+  if (kind === "valentine")
+    return <path d="M29.6 12.2l-2.8-2.7a1.6 1.6 0 0 1 2.8-2.1 1.6 1.6 0 0 1 2.8 2.1z" fill="#e0245e" stroke="#ffffff" strokeWidth="0.5" />;
+  if (kind === "diwali")
+    return (
+      <g>
+        {Array.from({ length: 8 }, (_, i) => (
+          <ellipse key={i} cx="30.4" cy="8.2" rx="1.1" ry="2.2" fill="#f59e0b" transform={`rotate(${i * 45} 30.4 10.4)`} />
+        ))}
+        <circle cx="30.4" cy="10.4" r="1.5" fill="#ea580c" />
+      </g>
+    );
+  return (
+    <g>
+      <ellipse cx="16.4" cy="4.4" rx="3.4" ry="2.1" fill="#c62828" transform="rotate(-12 16.4 4.4)" />
+      <ellipse cx="23.6" cy="4.4" rx="3.4" ry="2.1" fill="#c62828" transform="rotate(12 23.6 4.4)" />
+      <circle cx="20" cy="4.6" r="1.4" fill="#d4a017" />
+    </g>
   );
 }

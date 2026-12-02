@@ -76,7 +76,29 @@ model Setting {
   contactPhone    String?
   instagramUrl    String?
   facebookUrl     String?
+  // Festive theme: "AUTO" (by each theme's dates), "OFF", or a ThemeKey to force it.
+  themeMode       String   @default("AUTO")
   updatedAt       DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- Festive themes
+
+enum ThemeKey {
+  CHRISTMAS
+  VALENTINE
+  DIWALI
+  CNY
+}
+
+// Ready-made themes (look defined in code); the admin edits the banner and dates.
+model Theme {
+  key       ThemeKey  @id
+  bannerEn  String    @default("")
+  bannerFr  String    @default("")
+  bannerUrl String?
+  startsAt  DateTime? // 00:00 Mauritius time on the first day
+  endsAt    DateTime? // exclusive: 00:00 the day after the last day
+  updatedAt DateTime  @updatedAt
 }
 
 // ---------------------------------------------------------------- Catalogue

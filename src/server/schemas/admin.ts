@@ -2,6 +2,7 @@ import { z } from "@/server/http/zod";
 import { EU_SIZES, LETTER_SIZES, normalizeEuSizes, normalizeLetterSizes } from "@/lib/sizes";
 import { MAX_PERCENT, MAX_PRICE } from "@/lib/pricing";
 import { MEASUREMENT_FIELDS } from "@/lib/measurements";
+import { THEME_MODES } from "@/lib/themes";
 
 const trimmed = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) =>
@@ -212,3 +213,48 @@ export const SettingsPatch = z
   })
   .partial()
   .openapi("SettingsPatch");
+
+// ---------------------------------------------------------------- Festive themes
+
+const calendarDay = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the format YYYY-MM-DD")
+    .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), "Not a real date")
+    .nullable(),
+);
+
+const bannerLink = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .trim()
+    .max(300)
+    .refine(
+      (v) => (v.startsWith("/") && !v.startsWith("//")) || /^https:\/\/[^\s/]+\.[^\s]+$/.test(v),
+      "Use a page on this site (starting with /) or a full https:// link",
+    )
+    .nullable(),
+);
+
+export const ThemeModeInput = z
+  .object({ mode: z.enum(THEME_MODES).openapi({ description: "AUTO = by each theme's dates; OFF = no theme; or a theme key to show it now" }) })
+  .openapi("ThemeModeInput");
+
+export const ThemeInput = z
+  .object({
+    bannerEn: z.string().trim().max(140, "Keep the banner under 140 characters"),
+    bannerFr: z.string().trim().max(140, "Keep the banner under 140 characters"),
+    bannerUrl: bannerLink,
+    startDay: calendarDay.openapi({ description: "First day (Mauritius), YYYY-MM-DD" }),
+    endDay: calendarDay.openapi({ description: "Last day, included (Mauritius), YYYY-MM-DD" }),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.startDay !== !v.endDay) {
+      ctx.addIssue({ code: "custom", path: [v.startDay ? "endDay" : "startDay"], message: "Set both the start and end dates, or neither" });
+    } else if (v.startDay && v.endDay && v.endDay < v.startDay) {
+      ctx.addIssue({ code: "custom", path: ["endDay"], message: "The end date must be on or after the start date" });
+    }
+  })
+  .openapi("ThemeInput");

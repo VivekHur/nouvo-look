@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CART_ADDED_EVENT } from "../cart/CartDrawerProvider";
 import { MimiFigure, type MimiPose } from "./MimiFigure";
+import { useThemeSlug } from "../theme/ThemeContext";
 import { type Act, HopAct, PeekAct, PullAct, Sparkles, TryOnAct, Zzz } from "./adventures";
 
 /**
@@ -32,6 +33,7 @@ const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)]
 
 export function Mimi() {
   const t = useTranslations("mascot");
+  const costume = useThemeSlug();
   const areaRef = useRef<HTMLDivElement>(null);
   const herRef = useRef<HTMLButtonElement>(null);
   const svgWrapRef = useRef<HTMLSpanElement>(null);
@@ -308,7 +310,7 @@ export function Mimi() {
           className={`nl-mimi absolute bottom-1 left-0 block h-[45px] w-8 rounded-full outline-offset-2 transition-opacity duration-300 sm:bottom-1 sm:h-[56px] sm:w-10 ${away ? "pointer-events-none opacity-0" : "opacity-100"}`}
         >
           <span ref={svgWrapRef} key={hop} className={`block ${hop ? "nl-hop" : ""}`}>
-            <MimiFigure ref={pupilsRef} pose={POSE[mode]} facing={facing} className="h-[45px] w-8 transition-transform duration-150 sm:h-[56px] sm:w-10" />
+            <MimiFigure ref={pupilsRef} pose={POSE[mode]} facing={facing} costume={costume} className="h-[45px] w-8 transition-transform duration-150 sm:h-[56px] sm:w-10" />
           </span>
           {mode === "pose" && <Sparkles />}
           {mode === "sleep" && <Zzz />}

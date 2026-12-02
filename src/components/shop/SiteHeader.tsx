@@ -6,6 +6,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SearchToggle } from "./SearchToggle";
 import { CartButton } from "./cart/CartDrawerProvider";
 import { Mimi } from "./mimi/Mimi";
+import { HeaderTrim } from "./theme/ThemeDecorations";
 
 export async function SiteHeader() {
   const [t, claims] = await Promise.all([getTranslations("nav"), getSessionClaims()]);
@@ -35,6 +36,7 @@ export async function SiteHeader() {
           </span>
         </div>
       </div>
+      <HeaderTrim />
     </header>
   );
 }

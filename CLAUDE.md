@@ -19,6 +19,7 @@ A bilingual (EN/FR), mobile-first shop for second-hand women's clothing in Mauri
 - [x] Phase 5: admin orders dashboard, sales history (filters, totals, CSV)
 - [x] Phase 6: order chat (polling), unread indicators, chat emails
 - [x] Phase 7: policy and contact pages, status / new-order / password-reset emails, production setup, performance and accessibility
+- [x] Festive themes: admin Themes page (Christmas, Valentine's, Diwali, Chinese New Year), banner, colours, decorations, Mimi costumes
 - [x] Polish round: filters kept on "Back to shop", cart drawer, quick add on cards, real sample photos, mascot (backup of the previous state: branch `backup/pre-flair`)
 
 ## Stack
@@ -174,6 +175,18 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
     - a sunglasses pose
   - Cards opt in with `data-mimi-card`, `data-available` and `data-mimi-img`. In development, `window.__mimi("peek" | "hop" | "tryon" | "pull" | "pose")` starts one on demand.
   - With reduced motion none of this runs. Headless Chrome reports no mouse, so to test the computer-only parts start it with `--blink-settings=primaryHoverType=2,primaryPointerType=4,availableHoverTypes=2,availablePointerTypes=4`.
+- **Festive themes**:
+  - Looks are ready-made in code (`src/lib/themes.ts`). The admin edits only the banner (EN/FR, optional link) and the dates, on `/admin/themes`.
+  - Data: `Theme` table (`key` CHRISTMAS | VALENTINE | DIWALI | CNY). Rows are created on first read with default banners and default dates (Christmas 1–26 Dec, Valentine's 7–14 Feb, the next upcoming; Diwali and CNY have no dates). `Setting.themeMode` is `AUTO` (by dates; overlapping dates → the one that started last), `OFF`, or a key to force it.
+  - Dates are Mauritius calendar days, end included (stored exclusive), sent to the API as `YYYY-MM-DD`. A banner link is a site path (`/…`, not `//`) or an `https://` URL; empty FR text falls back to EN; empty EN text means no banner strip.
+  - Service `src/server/services/themes.ts` (`activeTheme(locale, now)`).
+  - API: `GET/PATCH /api/v1/admin/themes`, `PUT /api/v1/admin/themes/{key}`, and public `GET /api/v1/theme`.
+  - The customer layout sets `<html data-theme>`, which overrides the `rose-*`/`blush-*` CSS variables in `globals.css` (white text stays at least 5:1). It also renders:
+    - `ThemeBanner` (animated strip above the header)
+    - `ThemeDecorations` (fixed, non-clickable, z-[5]: snow / hearts / sparkles / lanterns; half as many on phones; none with reduced motion)
+    - `HeaderTrim` (garland under the header)
+    - Mimi's costume (`MimiFigure costume`, read via `useThemeSlug()`)
+  - The admin pages are never themed.
 - Seed: default categories are added when none exist. With `SEED_SAMPLE_DATA=true` (demo sites only), `prisma/sample-data.ts` uses the real services:
   - On an empty shop it adds 13 sample products with free Unsplash photos (`prisma/sample-photos/`, credits in `CREDITS.md`) plus a sample batch with placeholder drafts.
   - If the shop still holds the old placeholder samples (matched by `LEGACY_SAMPLE_TITLES`), it soft-deletes them and adds the photo samples once. This is how the Render demo upgrades.

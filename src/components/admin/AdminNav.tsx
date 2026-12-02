@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/admin/products", label: "Products" },
   { href: "/admin/batches", label: "Batches" },
   { href: "/admin/categories", label: "Categories" },
+  { href: "/admin/themes", label: "Themes" },
   { href: "/admin/settings", label: "Settings" },
 ];
 

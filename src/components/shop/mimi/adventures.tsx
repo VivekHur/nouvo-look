@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MimiFigure, MimiHands, type MimiPose } from "./MimiFigure";
+import { useThemeSlug } from "../theme/ThemeContext";
 
 /**
  * Mimi's little adventures out on the page (computer only). Each one is a
@@ -61,6 +62,7 @@ const cardImage = (card: HTMLElement) => card.querySelector<HTMLElement>("[data-
 
 /** Peeks out from behind a photo with puppy eyes: "This one?" */
 export function PeekAct({ act, onDone }: { act: Extract<Act, { kind: "peek" }>; onDone: () => void }) {
+  const costume = useThemeSlug();
   const riseRef = useRef<HTMLDivElement>(null);
   const [up, setUp] = useState(false);
   const img = cardImage(act.card);
@@ -91,7 +93,7 @@ export function PeekAct({ act, onDone }: { act: Extract<Act, { kind: "peek" }>; 
       <div className="pointer-events-none absolute z-0" style={{ left, top: -visible, width: ACT_W, height: ACT_H }}>
         <div ref={riseRef} style={{ transform: `translateY(${visible + 4}px)` }}>
           <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => openCard(act.card)} className="pointer-events-auto block">
-            <MimiFigure pose="peek" className="h-[72px] w-[52px]" />
+            <MimiFigure costume={costume} pose="peek" className="h-[72px] w-[52px]" />
           </button>
         </div>
       </div>
@@ -112,6 +114,7 @@ export function PeekAct({ act, onDone }: { act: Extract<Act, { kind: "peek" }>; 
 
 /** Pops up in front of a photo, holds a tiny copy against herself, then cheers. */
 export function TryOnAct({ act, onDone }: { act: Extract<Act, { kind: "tryon" }>; onDone: () => void }) {
+  const costume = useThemeSlug();
   const boxRef = useRef<HTMLDivElement>(null);
   const [pose, setPose] = useState<MimiPose>("tryon");
   const [talk, setTalk] = useState(false);
@@ -139,7 +142,7 @@ export function TryOnAct({ act, onDone }: { act: Extract<Act, { kind: "tryon" }>
   return createPortal(
     <div ref={boxRef} className="absolute left-2 z-[2] origin-bottom" style={{ top, width: ACT_W, height: ACT_H, transform: "scale(0)" }}>
       <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => openCard(act.card)} className="nl-mimi block" data-pose={pose}>
-        <MimiFigure pose={pose} holding={photo} className="h-[72px] w-[52px]" />
+        <MimiFigure costume={costume} pose={pose} holding={photo} className="h-[72px] w-[52px]" />
       </button>
       {talk && <Bubble text={act.text} />}
       {pose === "cheer" && <Sparkles />}
@@ -152,6 +155,7 @@ export function TryOnAct({ act, onDone }: { act: Extract<Act, { kind: "tryon" }>
 
 /** Hops from the top of one photo to the next, then jumps away. */
 export function HopAct({ act, onDone }: { act: Extract<Act, { kind: "hop" }>; onDone: () => void }) {
+  const costume = useThemeSlug();
   const boxRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [pose, setPose] = useState<MimiPose>("stand");
@@ -198,7 +202,7 @@ export function HopAct({ act, onDone }: { act: Extract<Act, { kind: "hop" }>; on
   return createPortal(
     <div ref={boxRef} className="pointer-events-none absolute left-0 top-0 z-20" style={{ width: ACT_W, height: ACT_H }}>
       <div ref={bodyRef} className="nl-mimi origin-bottom" data-pose={pose} style={{ transform: "scale(0)" }}>
-        <MimiFigure pose={pose} facing={facing} className="h-[72px] w-[52px]" />
+        <MimiFigure costume={costume} pose={pose} facing={facing} className="h-[72px] w-[52px]" />
       </div>
     </div>,
     document.body,
@@ -209,6 +213,7 @@ export function HopAct({ act, onDone }: { act: Extract<Act, { kind: "hop" }>; on
 
 /** Grabs the floating cart tab and tries to drag it open. It's too heavy. */
 export function PullAct({ act, onDone }: { act: Extract<Act, { kind: "pull" }>; onDone: () => void }) {
+  const costume = useThemeSlug();
   const boxRef = useRef<HTMLDivElement>(null);
   const [pose, setPose] = useState<MimiPose>("stand");
   const [talk, setTalk] = useState(false);
@@ -248,7 +253,7 @@ export function PullAct({ act, onDone }: { act: Extract<Act, { kind: "pull" }>; 
   return createPortal(
     <div ref={boxRef} className="pointer-events-none fixed z-40 origin-bottom" style={{ left, top, width: ACT_W, height: ACT_H, transform: "scale(0)" }}>
       <div className="nl-mimi" data-pose={pose}>
-        <MimiFigure pose={pose} className="h-[72px] w-[52px]" />
+        <MimiFigure costume={costume} pose={pose} className="h-[72px] w-[52px]" />
       </div>
       {talk && <Bubble text={act.text} />}
     </div>,
