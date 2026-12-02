@@ -118,6 +118,26 @@ To update after pulling new code, run the same `up -d --build` command. Migratio
 
 **Before going live, review** the policy texts in `src/content/legal.ts` (privacy, terms, returns; drafts in English and French).
 
+## Demo on Render (free)
+
+`render.yaml` is a Render blueprint: it creates the website (from `Dockerfile.prod`) and a free PostgreSQL database in Frankfurt.
+
+1. Sign in at [render.com](https://render.com) with your GitHub account.
+2. **New + › Blueprint**, pick the `nouvo-look` repository, and click **Connect**.
+3. Enter `ADMIN_EMAIL` and `ADMIN_PASSWORD` when asked (at least 8 characters). `JWT_SECRET` is generated for you.
+4. Click **Apply**. The first build takes about 5–10 minutes. The site is at the address Render shows (e.g. `https://nouvo-look.onrender.com`); the admin is at `/admin`.
+
+How the demo is set up:
+- **Photos are stored in the database** (`STORAGE_DRIVER=database`), because free Render services have no persistent disk.
+- **Emails are off.** To switch them on, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` from an email provider (e.g. Brevo) under the service's **Environment** tab.
+- **Sample products** are added on the first start (`SEED_SAMPLE_DATA=true`).
+
+Free-tier limits:
+- The site **sleeps after 15 minutes** without visitors and takes about a minute to wake up.
+- **The free database is deleted 30 days after creation** (with a 14-day grace period), so don't put real orders on it.
+
+Upgrading the web service and the database to paid plans in the Render dashboard removes these limits.
+
 ## Backups
 
 The data lives in two Docker volumes: **`thrift-site_pgdata`** (database) and **`thrift-site_uploads`** (photos). Back up both.

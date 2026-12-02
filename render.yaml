@@ -1,0 +1,39 @@
+# Render blueprint (demo on the free tier). In Render: New + › Blueprint › pick this repo.
+# Creates the website (from Dockerfile.prod) and a free PostgreSQL database.
+# Free tier limits: the site sleeps after 15 min idle (~1 min to wake up), and the
+# free database is deleted 30 days after creation. Photos are stored in the database.
+services:
+  - type: web
+    name: nouvo-look
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nouvo-look-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false # you'll be asked for it
+      - key: ADMIN_PASSWORD
+        sync: false # you'll be asked for it (at least 8 characters)
+      - key: ADMIN_NAME
+        value: Admin
+      - key: STORAGE_DRIVER
+        value: database
+      - key: SEED_SAMPLE_DATA
+        value: "true"
+      # Emails are off until SMTP_HOST is set (add SMTP_HOST, SMTP_PORT, SMTP_USER,
+      # SMTP_PASSWORD and MAIL_FROM in the Render dashboard to switch them on).
+      # APP_URL defaults to Render's public address (RENDER_EXTERNAL_URL).
+
+databases:
+  - name: nouvo-look-db
+    plan: free
+    region: frankfurt
+    databaseName: nouvolook
+    user: nouvolook

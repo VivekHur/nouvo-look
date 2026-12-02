@@ -340,3 +340,15 @@ model ChatMessage {
 
   @@index([orderId, createdAt])
 }
+
+// ---------------------------------------------------------------- File storage (optional)
+
+/// Uploaded files kept in the database, used when STORAGE_DRIVER=database
+/// (hosts without a persistent disk, e.g. Render's free tier).
+model StoredFile {
+  key         String   @id
+  data        Bytes
+  contentType String
+  size        Int
+  createdAt   DateTime @default(now())
+}

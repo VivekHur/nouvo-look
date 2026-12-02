@@ -1,11 +1,16 @@
+import { DatabaseStorage } from "./database";
 import { LocalDiskStorage } from "./local";
 import type { StorageDriver } from "./types";
 
 let driver: StorageDriver | undefined;
 
-/** The configured storage driver (local disk for now). */
+/**
+ * The configured storage driver:
+ * - STORAGE_DRIVER=local (default): files on disk in UPLOADS_DIR (a Docker volume)
+ * - STORAGE_DRIVER=database: files in PostgreSQL (hosts without a persistent disk)
+ */
 export function storage(): StorageDriver {
-  driver ??= new LocalDiskStorage(process.env.UPLOADS_DIR || "/data/uploads");
+  driver ??= process.env.STORAGE_DRIVER === "database" ? new DatabaseStorage() : new LocalDiskStorage(process.env.UPLOADS_DIR || "/data/uploads");
   return driver;
 }
 

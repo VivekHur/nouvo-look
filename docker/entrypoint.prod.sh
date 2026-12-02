@@ -2,6 +2,11 @@
 set -e
 cd /app
 
+# On Render, the public address is provided as RENDER_EXTERNAL_URL.
+if [ -z "$APP_URL" ] && [ -n "$RENDER_EXTERNAL_URL" ]; then
+  export APP_URL="$RENDER_EXTERNAL_URL"
+fi
+
 echo "[entrypoint] Applying database migrations..."
 n=0
 until npx prisma migrate deploy; do
@@ -14,5 +19,5 @@ done
 echo "[entrypoint] Seeding (admin account, settings, default categories)..."
 npx prisma db seed
 
-mkdir -p "${UPLOADS_DIR:-/data/uploads}"
+[ "$STORAGE_DRIVER" = "database" ] || mkdir -p "${UPLOADS_DIR:-/data/uploads}"
 exec "$@"

@@ -6,9 +6,14 @@ import nodemailer, { type Transporter } from "nodemailer";
  */
 let transport: Transporter | undefined;
 
+/** Emails are sent only when an SMTP server is configured (SMTP_HOST). */
+export function emailEnabled() {
+  return !!process.env.SMTP_HOST?.trim();
+}
+
 function getTransport() {
   transport ??= nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "mailpit",
+    host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT || 1025),
     secure: Number(process.env.SMTP_PORT) === 465,
     auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD ?? "" } : undefined,
@@ -28,6 +33,10 @@ export type Mail = {
 };
 
 export async function sendMail(mail: Mail) {
+  if (!emailEnabled()) {
+    console.info(`[email] Skipped (no SMTP_HOST configured): "${mail.subject}" to ${mail.to}`);
+    return;
+  }
   await getTransport().sendMail({ from: process.env.MAIL_FROM || "Nouvo Look <hello@nouvolook.local>", ...mail });
 }
 

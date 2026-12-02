@@ -114,6 +114,9 @@ The entrypoint (`docker/entrypoint.sh`) runs `npm ci` when the lockfile changes 
 - `src/app/icon.svg` (favicon); `src/app/robots.ts` disallows the admin, the API, and the cart, checkout, account and order pages.
 - **Production**: `Dockerfile.prod` + `docker-compose.prod.yml` (project `thrift-site-prod`, no Mailpit, `restart: unless-stopped`, `docker/entrypoint.prod.sh` runs migrate + seed, then `next start`). HTTPS goes in a reverse proxy in front. See README "Going live".
 - Lighthouse (production build, mobile): shop performance 89–97, product 93, contact 90, cart 97; accessibility 100; best practices 100. `rose-600` is `#a65853` (5.07:1 with white text); don't lighten it.
+- **Storage drivers**: `STORAGE_DRIVER=local` (default, disk volume) or `database` (`src/server/storage/database.ts`, files in the `StoredFile` table, for hosts without a persistent disk such as Render's free tier).
+- **Emails are skipped** (and logged) when `SMTP_HOST` is empty (`emailEnabled()` in `src/server/email/mailer.ts`).
+- **Render demo**: `render.yaml` blueprint (free web service from `Dockerfile.prod` + free Postgres, Frankfurt; database storage; emails off; sample data). `npm start` listens on `$PORT` (Render uses 10000). `docker/entrypoint.prod.sh` sets `APP_URL` from `RENDER_EXTERNAL_URL` when it's not set. This was verified with a local simulation (fresh DB, port 10000, restart keeps photos).
 - Admin UI: server components read through services; client components (`src/components/admin/*`) change data through the API using `src/lib/admin-api.ts` (which refreshes the session automatically on a 401).
 - `src/proxy.ts`: Next 16 "proxy" (formerly middleware). It guards `/admin/*` (redirect to login, or silent refresh via `/admin/session/refresh`) and `/api/v1/admin/*` (401/403). Route handlers re-check with `requireAdmin()`.
 - Import `z` from `@/server/http/zod` in API schemas, so `.openapi()` is available.
