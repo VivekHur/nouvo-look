@@ -166,7 +166,7 @@ export function CartButton() {
         e.preventDefault();
         toggle();
       }}
-      className="relative flex h-10 w-9 items-center justify-center rounded-full hover:bg-blush-50 sm:w-10"
+      className="relative flex h-10 w-7 min-[360px]:w-8 items-center justify-center rounded-full hover:bg-blush-50 sm:w-10"
     >
       <BagIcon />
       {count > 0 && (

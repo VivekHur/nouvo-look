@@ -21,7 +21,7 @@ export function LanguageSwitcher({ label }: { label: string }) {
           lang={l}
           aria-pressed={l === locale}
           onClick={() => l !== locale && router.replace(`${pathname}${search ? `?${search}` : ""}`, { locale: l, scroll: false })}
-          className={`rounded-full px-2.5 py-1 uppercase transition ${l === locale ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+          className={`rounded-full px-2 py-1 uppercase sm:px-2.5 transition ${l === locale ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
         >
           {l}
         </button>

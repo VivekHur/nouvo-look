@@ -5,6 +5,7 @@
   },
   "nav": {
     "home": "Shop",
+    "homeButton": "Home",
     "search": "Search",
     "searchPlaceholder": "Search dresses, brands…",
     "closeSearch": "Close search",

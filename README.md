@@ -163,6 +163,7 @@ You can try the same settings locally first: put them in `.env`, run `docker com
 
 ## Shopper extras
 
+- **Home button:** a house icon in the header takes shoppers back to the shop (the logo still does too).
 - **Endless scrolling:** the shop loads the next 24 pieces by itself as shoppers scroll. The "Show more" button stays as a fallback.
 - **Saved pieces (hearts):** shoppers tap the heart on any piece to save it. Guests' hearts are kept on their device; once they log in, they're kept in their account and follow them to other devices. On phones a "♥ Saved" link appears next to the item count.
 - **You may also like:** each product page suggests similar available pieces (same category and sizes first).

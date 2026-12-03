@@ -304,7 +304,7 @@ export function Mimi() {
   const away = act !== null;
 
   return (
-    <div ref={areaRef} className="relative ml-1 min-w-0 flex-1 self-stretch sm:ml-2">
+    <div ref={areaRef} className="relative ml-1 min-w-0 flex-1 self-stretch max-[359px]:invisible sm:ml-2">
       {visible && (
         <button
           ref={herRef}

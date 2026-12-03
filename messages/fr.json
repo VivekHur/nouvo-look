@@ -5,6 +5,7 @@
   },
   "nav": {
     "home": "Boutique",
+    "homeButton": "Accueil",
     "search": "Rechercher",
     "searchPlaceholder": "Robes, marques…",
     "closeSearch": "Fermer la recherche",

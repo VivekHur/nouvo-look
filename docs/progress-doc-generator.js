@@ -429,6 +429,23 @@ phases.push({
   ],
 });
 
+phases.push({
+  title: "Home button",
+  status: "Done",
+  built: [
+    "A **house icon** in the header, before the search icon, on phones and computers. Testers didn't realise the logo goes home; the logo still does too.",
+    "On the shop home the house is highlighted (rose colour) to show where you are.",
+    "The header icons are slightly narrower on phones so everything still fits, and Mimi keeps her spot on most phones. On very small phones (under 360px wide) Mimi's header spot is hidden, because the logo and icons already overlapped there.",
+  ],
+  tests: [
+    ["Open a product, the cart or your account, then tap the house icon", "You're back on the shop home, with filters and search cleared."],
+    ["Look at the house icon on the shop home", "It's highlighted in rose; on other pages it's black."],
+    ["Tap the “Nouvo Look” logo", "Still goes to the shop home."],
+    ["Switch to French, then use the house icon", "Goes to the French shop home (screen readers read “Accueil”)."],
+    ["Check on a phone", "Logo, Mimi and all header icons fit on one line without overlapping."],
+  ],
+});
+
 const planned = [];
 
 // Requirements check: [requirement, phase, status, note]
