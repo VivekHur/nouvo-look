@@ -410,6 +410,25 @@ phases.push({
   ],
 });
 
+phases.push({
+  title: "Emails on the Render demo (Brevo)",
+  status: "Ready, needs your Brevo details",
+  built: [
+    "No new code: all emails were already built. They only need an email provider's settings.",
+    "**Brevo** (free, 300 emails a day) on port **2525**, because Render's free plan blocks the usual email ports.",
+    "Step-by-step instructions in the README (“Turning on emails”), plus notes in render.yaml and .env.example.",
+    "Without your own domain, emails come from a verified address (e.g. your Gmail) and may land in spam. With a domain later, add Brevo's DNS records and change MAIL_FROM; no code change.",
+  ],
+  tests: [
+    ["Add the 5 SMTP settings in Render and redeploy", "The service starts normally; the logs no longer say “[email] Skipped”."],
+    ["Place a guest order with your own email", "You get the order confirmation (with the QR code for Pay by QR); ADMIN_EMAIL gets the new-order alert."],
+    ["In the admin, mark the order Paid", "The customer gets the status email in the order's language."],
+    ["Send a chat message from the admin", "The customer gets a chat email with a link to the chat."],
+    ["Use “Forgot password” on a customer account", "The reset email arrives and its link works."],
+    ["Open the emails", "Photos load and links open the Render site; check spam folders too."],
+  ],
+});
+
 const planned = [];
 
 // Requirements check: [requirement, phase, status, note]

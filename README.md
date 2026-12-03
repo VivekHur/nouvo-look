@@ -129,7 +129,7 @@ To update after pulling new code, run the same `up -d --build` command. Migratio
 
 How the demo is set up:
 - **Photos are stored in the database** (`STORAGE_DRIVER=database`), because free Render services have no persistent disk.
-- **Emails are off.** To switch them on, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` from an email provider (e.g. Brevo) under the service's **Environment** tab.
+- **Emails are off** until you add an email provider (see “Turning on emails” below).
 - **Sample products** are added on the first start (`SEED_SAMPLE_DATA=true`). A demo that still has the older placeholder samples gets them replaced by the photo samples on its next start.
 
 Free-tier limits:
@@ -137,6 +137,29 @@ Free-tier limits:
 - **The free database is deleted 30 days after creation** (with a 14-day grace period), so don't put real orders on it.
 
 Upgrading the web service and the database to paid plans in the Render dashboard removes these limits.
+
+### Turning on emails (Brevo, free)
+
+The shop already sends its emails (order confirmation, new-order alert to you, status changes, chat, password reset); it just needs an email provider. Brevo's free plan allows 300 emails a day. Render's free plan blocks the usual email ports, so use port **2525**.
+
+1. Sign up at [brevo.com](https://www.brevo.com).
+2. **Senders, Domains & Dedicated IPs › Senders › Add a sender**: enter an address you own (e.g. your Gmail) and click the link Brevo emails you.
+3. **SMTP & API › SMTP**: note the **Login** (looks like `xxxx@smtp-brevo.com`, not your account email) and click **Generate a new SMTP key** (copy it; it's shown once).
+4. In Render, open the web service › **Environment**, add these and click **Save, rebuild and deploy**:
+
+| Variable | Value |
+|---|---|
+| `SMTP_HOST` | `smtp-relay.brevo.com` |
+| `SMTP_PORT` | `2525` |
+| `SMTP_USER` | the Brevo SMTP login |
+| `SMTP_PASSWORD` | the Brevo SMTP key |
+| `MAIL_FROM` | `Nouvo Look <the address you verified>` |
+
+5. Place a test order with your own email. You should get the confirmation, and `ADMIN_EMAIL` the new-order alert. Check the spam folder too. If nothing arrives, look for `[email]` lines in the service's **Logs**.
+
+Without a domain of your own, emails sent “from” a Gmail address may land in spam. That's fine for a demo. Once you have a domain (e.g. `nouvolook.mu`), add it in Brevo under **Domains**, put the DNS records it shows at your domain host, and change `MAIL_FROM` to e.g. `Nouvo Look <hello@nouvolook.mu>`.
+
+You can try the same settings locally first: put them in `.env`, run `docker compose restart web`, then put the Mailpit values back.
 
 ## Shopper extras
 
